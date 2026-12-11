@@ -1633,7 +1633,7 @@ footer {
           <div class="card">
             <div class="stat-label">推定の前提</div>
             <div id="rankExplanation" class="note" style="margin-top:10px;">
-              各教科の得点分布を正規分布と仮定し、教科間の相関は考慮しない簡易モデルです。
+              教科間の正の相関（共分散）と、満点上限による分布の歪み（天井効果）を考慮した有界ベータ分布モデルで推定します。
             </div>
           </div>
         </div>
@@ -2848,6 +2848,122 @@ function normalCdf(z) {
   return 0.5 * (1 + erf(z / Math.SQRT2));
 }
 
+// 対数ガンマ関数・不完全ベータ関数（満点上限・0点下限による分布の歪み／天井効果を正確に計算）
+function logGamma(z) {
+  const c = [
+    76.18009172947146,
+    -86.50532032941677,
+    24.01409824083091,
+    -1.231739572450155,
+    0.001208650973866179,
+    -0.000005395239384953
+  ];
+  let x = z;
+  let y = z;
+  let tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) {
+    y += 1;
+    ser += c[j] / y;
+  }
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+
+function betacf(a, b, x) {
+  const MAXIT = 200;
+  const EPS = 3e-12;
+  const FPMIN = 1e-30;
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - (qab * x) / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2 * m;
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    h *= d * c;
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+
+function regularizedIncompleteBeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(
+    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+  );
+  if (x < (a + 1) / (a + b + 2)) {
+    return (bt * betacf(a, b, x)) / a;
+  }
+  return 1 - (bt * betacf(b, a, 1 - x)) / b;
+}
+
+// [0, maxScore] の有界区間における一般化ベータ分布の累積分布関数
+function boundedBetaCdf(score, mean, sd, maxScore) {
+  if (score <= 0) return 0;
+  if (score >= maxScore) return 1;
+  if (!sd || sd <= 0) return score >= mean ? 1 : 0;
+
+  const p = mean / maxScore;
+  const v = Math.pow(sd / maxScore, 2);
+  const maxVar = p * (1 - p);
+
+  if (p <= 0.001 || p >= 0.999 || v <= 1e-9 || v >= maxVar * 0.98) {
+    return normalCdf((score - mean) / sd);
+  }
+
+  const kappa = maxVar / v - 1;
+  if (kappa > 600) {
+    return normalCdf((score - mean) / sd);
+  }
+
+  const a = p * kappa;
+  const b = (1 - p) * kappa;
+  return regularizedIncompleteBeta(score / maxScore, a, b);
+}
+
+// 定期テストにおける教科間の相関係数マトリクス（共分散計算用）
+const CORE_SUBJECTS = new Set(["代数", "幾何", "理科", "国語", "社会", "英語"]);
+const MATH_SCIENCE = new Set(["代数", "幾何", "理科"]);
+const HUMANITIES = new Set(["国語", "社会", "英語"]);
+
+function getSubjectCorrelation(s1, s2) {
+  if (s1 === s2) return 1.0;
+  if ((s1 === "代数" && s2 === "幾何") || (s1 === "幾何" && s2 === "代数")) return 0.72;
+  if ((s1 === "技術" && s2 === "家庭科") || (s1 === "家庭科" && s2 === "技術")) return 0.52;
+
+  const isCore1 = CORE_SUBJECTS.has(s1);
+  const isCore2 = CORE_SUBJECTS.has(s2);
+
+  if (isCore1 && isCore2) {
+    if (MATH_SCIENCE.has(s1) && MATH_SCIENCE.has(s2)) return 0.64;
+    if (HUMANITIES.has(s1) && HUMANITIES.has(s2)) return 0.60;
+    return 0.55;
+  }
+  if (!isCore1 && !isCore2) {
+    return 0.42;
+  }
+  return 0.35;
+}
+
 function calculateRank() {
   const rec = state.records.find((r) => r.id === document.getElementById("rankRecord").value);
   const N = Number(document.getElementById("studentCount").value);
@@ -2858,52 +2974,105 @@ function calculateRank() {
   persist();
 
   const ss = getSubjects(rec.type);
-  const x = calcSummary(rec.data, rec.type);
-  if (!x.count) { showToast("点数データがありません"); return; }
-
-  const cohortMean = ss.reduce((acc, s) => {
-    const avgVal = rec.data[s]?.avg;
-    const fallback = state.settings[s]?.target ?? DEFAULTS[s].target;
-    return acc + (avgVal === "" || avgVal === undefined ? fallback : Number(avgVal));
-  }, 0);
-
-  const variances = ss.map((s) => {
-    const d = rec.data[s] || { level: 2 };
-    const baseSd = state.settings[s]?.sd ?? DEFAULTS[s].sd;
-    return Math.pow(baseSd * VARIANCE_LEVELS[d.level ?? 2].factor, 2);
+  const filled = ss.filter((s) => {
+    const v = rec.data[s]?.score;
+    return v !== "" && v !== undefined && Number.isFinite(Number(v));
   });
-  const totalSD = Math.sqrt(variances.reduce((a, b) => a + b, 0));
-  const z = totalSD > 0 ? (x.total - cohortMean) / totalSD : 0;
-  const percentile = Math.max(0, Math.min(1, normalCdf(z)));
-  const rank = 1 + Math.round((N - 1) * (1 - percentile));
-  const rankBest = Math.max(1, 1 + Math.round((N - 1) * (1 - normalCdf(z + 0.45))));
-  const rankWorst = Math.min(N, 1 + Math.round((N - 1) * (1 - normalCdf(z - 0.45))));
+  if (!filled.length) { showToast("点数データがありません"); return; }
+
+  // 1. 平均点が入力されている科目から、テスト全体の平均得点率を算出（目標点90点での代用バイアスを排除）
+  const avgEntered = filled.filter((s) => {
+    const a = rec.data[s]?.avg;
+    return a !== "" && a !== undefined && Number.isFinite(Number(a));
+  });
+  let fallbackAvgRate = 0.65;
+  if (avgEntered.length > 0) {
+    const sumAvg = avgEntered.reduce((acc, s) => acc + Number(rec.data[s].avg), 0);
+    const sumAvgMax = avgEntered.reduce((acc, s) => acc + getSubjectMax(s), 0);
+    if (sumAvgMax > 0) fallbackAvgRate = sumAvg / sumAvgMax;
+  }
+
+  // 2. 得点入力済み科目集合のみで実測合計・推定平均合計・満点合計・各科目SDを算出
+  let activeScoreSum = 0;
+  let activeCohortMean = 0;
+  let activeMaxSum = 0;
+  const activeItems = filled.map((s) => {
+    const d = rec.data[s] || { level: 2 };
+    const maxPts = getSubjectMax(s);
+    const score = Number(d.score);
+    const hasAvg = d.avg !== "" && d.avg !== undefined && Number.isFinite(Number(d.avg));
+    const avg = hasAvg ? Number(d.avg) : maxPts * fallbackAvgRate;
+    const baseSd = state.settings[s]?.sd ?? DEFAULTS[s].sd;
+    const sd = baseSd * VARIANCE_LEVELS[d.level ?? 2].factor;
+
+    activeScoreSum += score;
+    activeCohortMean += avg;
+    activeMaxSum += maxPts;
+    return { subject: s, score, avg, hasAvg, sd, maxPts };
+  });
+
+  // 3. 教科間相関（共分散行列）を考慮した合計標準偏差の厳密計算
+  let independentVar = 0;
+  let correlatedVar = 0;
+  for (let i = 0; i < activeItems.length; i++) {
+    independentVar += activeItems[i].sd * activeItems[i].sd;
+    for (let j = 0; j < activeItems.length; j++) {
+      const rho = getSubjectCorrelation(activeItems[i].subject, activeItems[j].subject);
+      correlatedVar += rho * activeItems[i].sd * activeItems[j].sd;
+    }
+  }
+  const independentSD = Math.sqrt(independentVar);
+  const correlatedSD = Math.sqrt(correlatedVar);
+
+  // 4. 満点上限（天井効果）による非対称分布を考慮した累積確率・順位算出
+  const z = correlatedSD > 0 ? (activeScoreSum - activeCohortMean) / correlatedSD : 0;
+  const percentile = Math.max(0, Math.min(1, boundedBetaCdf(activeScoreSum, activeCohortMean, correlatedSD, activeMaxSum)));
+  const rank = Math.max(1, Math.min(N, Math.round(0.5 + N * (1 - percentile))));
+
+  // 未入力科目や平均点未入力科目の割合に応じて信頼区間幅を自動調整
+  const scoreCoverage = filled.length / ss.length;
+  const avgCoverage = avgEntered.length / filled.length;
+  const zMargin = 0.28 + 0.32 * (1 - avgCoverage) + 0.40 * (1 - scoreCoverage);
+
+  const scoreHigh = activeCohortMean + (z + zMargin) * correlatedSD;
+  const scoreLow = activeCohortMean + (z - zMargin) * correlatedSD;
+  const pctHigh = Math.max(0, Math.min(1, boundedBetaCdf(scoreHigh, activeCohortMean, correlatedSD, activeMaxSum)));
+  const pctLow = Math.max(0, Math.min(1, boundedBetaCdf(scoreLow, activeCohortMean, correlatedSD, activeMaxSum)));
+
+  const rankBest = Math.max(1, Math.min(N, Math.round(0.5 + N * (1 - pctHigh))));
+  const rankWorst = Math.max(1, Math.min(N, Math.round(0.5 + N * (1 - pctLow))));
 
   document.getElementById("rankValue").textContent = `${rank}位 / ${N}人`;
   document.getElementById("rankRange").textContent = `参考範囲：約${Math.min(rankBest, rankWorst)}〜${Math.max(rankBest, rankWorst)}位`;
   document.getElementById("rankProgress").style.width = `${percentile * 100}%`;
-  document.getElementById("rankPercent").textContent = `推定上位 ${(100 * (1 - percentile)).toFixed(1)}% · Zスコア ${z.toFixed(2)}`;
+  document.getElementById("rankPercent").textContent = `推定上位 ${(100 * (1 - percentile)).toFixed(1)}% · 総合Zスコア ${z.toFixed(2)}`;
   document.getElementById("rankExplanation").innerHTML = `
-    予測総合点：<b>${Math.round(x.total)}点</b>（${x.allMax}点満点）<br>
-    学年全体の推定平均合計：<b>${cohortMean.toFixed(1)}点</b><br>
-    合計点の推定標準偏差：<b>${totalSD.toFixed(1)}</b><br>
-    入力済み科目：${x.count}/${ss.length}<br>
-    学年人数：${N}人<br><br>
-    平均点が未入力の科目は目標点で代用しています。
+    分析対象合計（入力済み${filled.length}/${ss.length}科目）：<b>${Math.round(activeScoreSum)}点</b> / ${activeMaxSum}点<br>
+    学年平均の推定合計：<b>${activeCohortMean.toFixed(1)}点</b>${avgEntered.length < filled.length ? `（平均未入力${filled.length - avgEntered.length}科目は得点率${(fallbackAvgRate * 100).toFixed(1)}%で補完）` : ""}<br>
+    相関考慮後の合計SD：<b>${correlatedSD.toFixed(1)}</b><span class="muted">（独立仮定時 ${independentSD.toFixed(1)}）</span><br>
+    分布モデル：<b>有界ベータ分布</b>（満点上限による天井効果・歪みを補正）<br>
+    学年人数：${N}人
   `;
 
   document.getElementById("rankSubjects").innerHTML = `
     <div class="table-wrap">
       <table>
-        <thead><tr><th>教科</th><th>得点</th><th>平均点</th><th>推定SD</th><th>Zスコア</th></tr></thead>
+        <thead><tr><th>教科</th><th>得点</th><th>平均点</th><th>推定SD</th><th>Zスコア</th><th>科目別上位</th></tr></thead>
         <tbody>
           ${ss.map((s) => {
             const d = rec.data[s];
+            const maxPts = getSubjectMax(s);
             const score = d?.score;
+            const hasScore = score !== "" && score !== undefined && Number.isFinite(Number(score));
             const avg = d?.avg === "" || d?.avg === undefined ? null : Number(d.avg);
             const sd = (state.settings[s]?.sd ?? DEFAULTS[s].sd) * VARIANCE_LEVELS[d?.level ?? 2].factor;
-            const zs = score === "" || score === undefined || avg === null ? "—" : ((Number(score) - avg) / sd).toFixed(2);
-            return `<tr><td>${escapeHtml(s)}</td><td>${score === "" || score === undefined ? "—" : score}</td><td>${avg === null ? "—" : avg}</td><td>${sd.toFixed(1)}</td><td>${zs}</td></tr>`;
+            if (!hasScore || avg === null) {
+              return `<tr><td>${escapeHtml(s)}</td><td>${hasScore ? score : "—"}</td><td>${avg === null ? "—" : avg}</td><td>${sd.toFixed(1)}</td><td>—</td><td>—</td></tr>`;
+            }
+            const zs = (Number(score) - avg) / sd;
+            const subPct = boundedBetaCdf(Number(score), avg, sd, maxPts);
+            const topPct = Math.max(0.1, 100 * (1 - subPct)).toFixed(1);
+            return `<tr><td>${escapeHtml(s)}</td><td>${score}</td><td>${avg}</td><td>${sd.toFixed(1)}</td><td>${zs >= 0 ? "+" : ""}${zs.toFixed(2)}</td><td>上位 ${topPct}%</td></tr>`;
           }).join("")}
         </tbody>
       </table>
