@@ -249,6 +249,18 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.sync-pill.synced { color: var(--good); }
+.sync-pill.syncing { color: var(--accent); }
+.sync-pill.error { color: var(--bad); }
 
 .theme-toggle-btn {
   display: flex;
@@ -557,7 +569,19 @@ code {
 .bad { color: var(--bad); }
 .muted { color: var(--muted); }
 
-/* Buttons & Badges */
+/* Pills, Buttons & Form Controls */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -569,211 +593,298 @@ code {
   background: var(--surface);
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.btn:hover:not(:disabled) { background: var(--bg-subtle); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--muted);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .btn.primary {
   background: var(--accent);
-  border-color: transparent;
+  border-color: var(--accent);
   color: #ffffff;
 }
-.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn.small {
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
 .btn.ghost {
   border-color: transparent;
   background: transparent;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: transparent;
+}
+.btn.danger {
+  color: var(--bad);
+  border-color: rgba(225, 29, 72, 0.35);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+
+.controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.field label {
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-secondary);
 }
-.btn.ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text); }
-.btn.danger { color: var(--bad); border-color: var(--line); }
-.btn.danger:hover:not(:disabled) { background: var(--bad-soft); border-color: transparent; }
-.btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-/* Forms */
-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-.field { display: flex; flex-direction: column; }
 input, select, textarea {
   width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
   padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
   color: var(--text);
-  font-size: 13.5px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 input:focus, select:focus, textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--surface);
 }
-input[type="number"] { font-variant-numeric: tabular-nums; }
-.controls {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-.controls .field { min-width: 140px; flex: 1; }
+textarea { resize: vertical; }
 
-/* Tables */
+/* Tables & Progress */
 .table-wrap {
-  overflow-x: auto;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
 }
 table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
-  min-width: 640px;
 }
 th, td {
   padding: 11px 14px;
   border-bottom: 1px solid var(--line);
-  text-align: right;
+  text-align: left;
   font-size: 13px;
-  white-space: nowrap;
 }
 th {
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 12px;
   background: var(--bg-subtle);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
-th:first-child, td:first-child { text-align: left; }
 tr:last-child td { border-bottom: 0; }
-.score-input { width: 76px; text-align: right; padding: 7px 9px; }
+.score-input {
+  width: 84px;
+  padding: 6px 9px;
+  font-variant-numeric: tabular-nums;
+}
 .diff { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Progress & Bars */
 .progress {
-  height: 6px;
-  background: var(--bg-subtle);
+  height: 8px;
   border-radius: 999px;
+  background: var(--bg-subtle);
   overflow: hidden;
   margin-top: 8px;
 }
-.progress > span {
+.progress span {
   display: block;
   height: 100%;
   background: var(--accent);
   border-radius: 999px;
-  transition: width 0.3s ease;
+  transition: width 0.35s ease;
 }
 
-/* Record List */
+/* History Records & Settings */
 .record-list { display: grid; gap: 10px; }
 .record-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px 16px;
+  padding: 15px 18px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  transition: border-color 0.15s ease, transform 0.1s ease;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease;
 }
 .record-item:hover { border-color: var(--line-strong); }
-.record-main {
-  min-width: 0;
-  flex: 1;
-  cursor: pointer;
-}
-.record-main strong {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-}
-.record-main small { color: var(--muted); font-size: 12px; }
-.record-score { text-align: right; margin-right: 6px; }
-.record-score strong { font-size: 16px; font-weight: 800; display: block; }
+.record-main { flex: 1; min-width: 0; cursor: pointer; }
+.record-main strong { display: block; font-size: 14.5px; font-weight: 700; }
+.record-main small { font-size: 12px; color: var(--muted); }
+.record-score { text-align: right; font-variant-numeric: tabular-nums; }
+.record-score strong { display: block; font-size: 17px; font-weight: 800; }
 .record-score small { font-size: 11px; color: var(--muted); }
-.record-actions { display: flex; gap: 4px; }
+.record-actions { display: flex; align-items: center; gap: 6px; }
 
-/* Theme Selector Cards in Settings */
 .theme-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   margin-top: 12px;
 }
 .theme-card {
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
   padding: 14px;
-  background: var(--bg);
-  cursor: pointer;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: var(--bg-subtle);
   text-align: left;
   transition: border-color 0.15s ease;
 }
-.theme-card.active { border-color: var(--accent); }
+.theme-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.theme-card strong { display: block; font-size: 13.5px; margin-top: 10px; }
+.theme-card small { display: block; font-size: 11.5px; color: var(--muted); }
 .theme-preview {
-  height: 64px;
+  height: 44px;
   border-radius: 8px;
-  padding: 10px;
-  margin-bottom: 10px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid rgba(148, 163, 184, 0.25);
 }
-.theme-preview.light-prev { background: #f8fafc; }
-.theme-preview.light-prev span { background: #ffffff; border: 1px solid #e2e8f0; }
-.theme-preview.dark-prev { background: #0b1120; }
-.theme-preview.dark-prev span { background: #131c31; border: 1px solid #1e293b; }
 .theme-preview span {
   display: block;
-  height: 14px;
+  height: 7px;
   border-radius: 4px;
 }
-.theme-card strong { display: block; font-size: 13.5px; }
-.theme-card small { font-size: 12px; color: var(--muted); }
+.light-prev { background: #ffffff; border: 1px solid #cbd5e1; }
+.light-prev span { background: #0f172a; }
+.dark-prev { background: #0f172a; border: 1px solid #334155; }
+.dark-prev span { background: #f1f5f9; }
 
-/* Subject Settings Row */
 .subject-setting {
   display: grid;
   grid-template-columns: 1fr 110px 110px;
   gap: 10px;
   align-items: center;
-  padding: 10px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--line);
 }
 .subject-setting:last-child { border-bottom: 0; }
 
-/* Share Feed Cards */
-.feed-list { display: grid; gap: 12px; }
+/* Share Feed & Bulletin Board / Groups */
+.board-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.board-sidebar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.channel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.channel-item:hover {
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+.channel-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(99, 102, 241, 0.25);
+}
+.channel-item-meta {
+  min-width: 0;
+  flex: 1;
+}
+.channel-item-meta strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-item-meta small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.group-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+.board-header-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.feed-list { display: grid; gap: 14px; }
 .feed-card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease;
 }
 .feed-card:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--line-strong);
 }
 .feed-head {
   display: flex;
@@ -789,63 +900,188 @@ tr:last-child td { border-bottom: 0; }
 }
 .feed-author strong { display: block; font-size: 13px; }
 .feed-author span { display: block; font-size: 11px; color: var(--muted); }
+.post-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+.post-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.post-attach {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.post-attach:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+.like-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.like-btn.liked {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.comment-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.comment-item {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+}
+.comment-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+}
+.comment-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.comment-form input {
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
 
 /* Rank Page */
 .rank-big { font-size: 36px; font-weight: 800; letter-spacing: -0.04em; margin: 6px 0; }
 .range { color: var(--gold); font-size: 13px; font-weight: 600; }
 
-/* ==========================================================================
-   Luxury Minimal & Sharp Home Theme (Porsche / Lexus Inspired)
-   ========================================================================== */
-.lux-kicker {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 10px;
+/* Rank Tier Colors (Light & Dark Mode Adaptive) */
+.rank-gold {
+  color: #ca8a04;
+  background: linear-gradient(135deg, #b45309 0%, #eab308 50%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
+[data-theme="dark"] .rank-gold {
+  color: #facc15;
+  background: linear-gradient(135deg, #f59e0b 0%, #fef08a 50%, #eab308 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rank-silver {
+  color: #64748b;
+  background: linear-gradient(135deg, #475569 0%, #94a3b8 50%, #64748b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-theme="dark"] .rank-silver {
+  color: #cbd5e1;
+  background: linear-gradient(135deg, #94a3b8 0%, #f8fafc 50%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rank-bronze {
+  color: #9a3412;
+  background: linear-gradient(135deg, #7c2d12 0%, #d97706 50%, #9a3412 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-theme="dark"] .rank-bronze {
+  color: #d97706;
+  background: linear-gradient(135deg, #b45309 0%, #fdba74 50%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rank-red { color: #dc2626; }
+[data-theme="dark"] .rank-red { color: #f87171; }
+.rank-orange { color: #ea580c; }
+[data-theme="dark"] .rank-orange { color: #fb923c; }
+.rank-daidai { color: #d97706; }
+[data-theme="dark"] .rank-daidai { color: #fbbf24; }
+.rank-blue { color: #2563eb; }
+[data-theme="dark"] .rank-blue { color: #60a5fa; }
+.rank-lightblue { color: #0284c7; }
+[data-theme="dark"] .rank-lightblue { color: #38bdf8; }
+.rank-green { color: #16a34a; }
+[data-theme="dark"] .rank-green { color: #4ade80; }
+.rank-brown { color: #78350f; }
+[data-theme="dark"] .rank-brown { color: #b87a4b; }
+.rank-gray { color: #64748b; }
+[data-theme="dark"] .rank-gray { color: #94a3b8; }
 
 .lux-hero {
-  position: relative;
-  padding: 28px 0 32px;
-  border-bottom: 1px solid var(--line-strong);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 32px;
+  gap: 24px;
   flex-wrap: wrap;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
 }
-
-.lux-hero-left {
-  flex: 1 1 320px;
-  min-width: 0;
+.lux-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-
 .lux-title {
-  margin: 0;
-  font-size: clamp(28px, 4vw, 38px);
+  margin: 6px 0 4px;
+  font-size: clamp(26px, 3.6vw, 34px);
   font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 1.1;
-  color: var(--text);
 }
-
 .lux-subtitle {
-  margin: 10px 0 0;
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 13px;
   color: var(--muted);
-  letter-spacing: 0.01em;
 }
-
 .lux-hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  flex-wrap: wrap;
+  margin-top: 14px;
 }
-
 .lux-badge {
   display: inline-flex;
   align-items: center;
@@ -1129,6 +1365,91 @@ tr:last-child td { border-bottom: 0; }
   transform: translateX(4px);
   color: var(--text);
 }
+.lux-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.lux-link-btn:hover {
+  opacity: 0.8;
+  transform: translateX(2px);
+}
+
+/* ==========================================================================
+   Test Tab Sub-navigation Bar (Pattern B: 3 Subtabs)
+   ========================================================================== */
+.test-subtab-bar {
+  display: none;
+  margin-bottom: 24px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+.test-subtab-bar.open {
+  display: block;
+  animation: fadeIn 0.16s ease;
+}
+.test-subtab-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.test-subtab-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.test-subtab-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.subtab-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.subtab-nav::-webkit-scrollbar { display: none; }
+.subtab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  border-radius: 8px 8px 0 0;
+}
+.subtab-btn:hover {
+  color: var(--text);
+  background: var(--bg-subtle);
+}
+.subtab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.subtab-btn.subtab-pending {
+  opacity: 0.48;
+}
 
 /* Empty / Note */
 .empty {
@@ -1256,7 +1577,7 @@ footer {
   .sidebar.open { transform: translateX(0); }
   .mobile-menu-btn { display: inline-flex; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .two-col, .two-even { grid-template-columns: 1fr; }
+  .two-col, .two-even, .board-layout { grid-template-columns: 1fr; }
   .content-wrap { padding: 20px 16px 48px; }
   .lux-hero-metric { text-align: left; }
   .lux-specbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1289,14 +1610,10 @@ footer {
     </div>
 
     <nav class="sidebar-nav">
-      <div class="nav-section-label">テスト管理</div>
-      <button class="nav-item" data-page="overview">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        <span>Overview</span>
-      </button>
-      <button class="nav-item" data-page="entry">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        <span>点数入力</span>
+      <div class="nav-section-label">メニュー</div>
+      <button class="nav-item active" data-page="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>ホーム</span>
       </button>
       <button class="nav-item" data-page="history">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -1309,8 +1626,8 @@ footer {
 
       <div class="nav-section-label">コミュニティ & システム</div>
       <button class="nav-item" data-page="share">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        <span>共有・みんな</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>掲示板・グループ</span>
       </button>
       <button class="nav-item" data-page="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1324,6 +1641,7 @@ footer {
         <div class="account-meta">
           <strong id="sidebarUserName">ログイン / 新規登録</strong>
           <small id="sidebarUserHandle">アカウント未連携</small>
+          <span class="sync-pill" id="sidebarSyncStatus">ローカル保存のみ</span>
         </div>
       </button>
       <button class="theme-toggle-btn" id="quickThemeBtn">
@@ -1369,6 +1687,22 @@ footer {
 
     <!-- Main Content -->
     <main class="content-wrap">
+      <!-- ==================== TEST TAB SUB-NAVIGATION BAR ==================== -->
+      <div class="test-subtab-bar" id="testSubtabBar">
+        <div class="test-subtab-head">
+          <div>
+            <h1 id="subtabTestTitle">テスト詳細</h1>
+            <p id="subtabTestMeta">選択中のテスト記録</p>
+          </div>
+          <span class="pill" id="subtabTestBadge">—</span>
+        </div>
+        <div class="subtab-nav" role="tablist">
+          <button class="subtab-btn active" type="button" data-subtab="overview">テスト詳細</button>
+          <button class="subtab-btn" type="button" data-subtab="entry">点数入力</button>
+          <button class="subtab-btn" type="button" data-subtab="rank">順位分析</button>
+        </div>
+      </div>
+
       <!-- ==================== HOME (ホーム専用・ショールーム風) ==================== -->
       <section class="page active" id="home">
         <!-- Showroom Hero -->
@@ -1402,71 +1736,54 @@ footer {
           <div class="lux-spec-item">
             <div class="lux-spec-label">Target Delta / 目標との差</div>
             <div class="lux-spec-value" id="homeDiff">—</div>
-            <div class="lux-spec-sub">最新テストの目標合計比</div>
+            <div class="lux-spec-sub">目標合計との比較</div>
           </div>
           <div class="lux-spec-item">
-            <div class="lux-spec-label">Completion / 入力済み</div>
+            <div class="lux-spec-label">Coverage / 入力済み</div>
             <div class="lux-spec-value" id="homeCount">0 / 0</div>
-            <div class="lux-spec-sub">最新テストの入力状況</div>
+            <div class="lux-spec-sub">対象科目の入力状況</div>
           </div>
           <div class="lux-spec-item">
-            <div class="lux-spec-label">Average Rate / 得点率</div>
+            <div class="lux-spec-label">Efficiency / 平均得点率</div>
             <div class="lux-spec-value" id="homeRate">—</div>
-            <div class="lux-spec-sub">入力済み科目の平均率</div>
+            <div class="lux-spec-sub">満点に対する得点率</div>
           </div>
           <div class="lux-spec-item">
             <div class="lux-spec-label">Archives / 保存テスト数</div>
             <div class="lux-spec-value" id="homeArchiveCount">0</div>
-            <div class="lux-spec-sub">記録されている全テスト</div>
+            <div class="lux-spec-sub">累計記録データ</div>
           </div>
         </div>
 
-        <!-- Telemetry Panels -->
         <div class="grid two-col">
           <div class="lux-panel">
             <div class="lux-panel-head">
-              <h2>最新テストの教科別スコア</h2>
-              <span>LATEST BREAKDOWN</span>
+              <h2>成績推移曲線</h2>
+              <span>PERFORMANCE CURVE</span>
             </div>
-            <div id="subjectOverview" class="empty">まだ記録がありません。</div>
+            <div id="trend"><div class="empty">記録が増えると推移を表示します。</div></div>
           </div>
           <div class="lux-panel">
             <div class="lux-panel-head">
-              <h2>成績の推移</h2>
-              <span>PERFORMANCE CURVE</span>
+              <h2>最新テスト科目別</h2>
+              <span>SUBJECT TELEMETRY</span>
             </div>
-            <div id="trend" class="empty">記録が増えると推移を表示します。</div>
+            <div id="subjectOverview"><div class="empty">まだ記録がありません。</div></div>
           </div>
         </div>
 
-        <!-- Archive Lineup -->
         <div class="lux-archive-head">
-          <div>
-            <div class="lux-kicker" style="margin-bottom:4px;">PERFORMANCE ARCHIVE</div>
-            <h2>最近のテスト</h2>
-          </div>
-          <span style="font-size:11.5px;color:var(--muted);">クリックして詳細タブを開く</span>
+          <h2>最近のテスト</h2>
+          <button class="lux-link-btn" id="homeAllHistoryBtn" type="button">すべての記録を見る →</button>
         </div>
-        <div id="recent" class="lux-archive-list">
+        <div class="lux-archive-list" id="recent">
           <div class="empty">記録はまだありません。</div>
         </div>
       </section>
 
-      <!-- ==================== OVERVIEW (テストタブ専用) ==================== -->
+      <!-- ==================== OVERVIEW (テストタブ専用・サブタブ1) ==================== -->
       <section class="page" id="overview">
-        <div class="page-header">
-          <div>
-            <h1 id="ovTitle">テスト詳細</h1>
-            <p id="ovSub">選択中のテスト記録の分析と教科別スコア</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="pill" id="ovBadge">—</span>
-            <button class="btn primary small" id="overviewEditBtn">このテストを編集</button>
-            <button class="btn small" id="overviewRankBtn">順位分析</button>
-          </div>
-        </div>
-
-        <div class="grid stats-grid" style="margin-bottom:16px;">
+        <div class="grid stats-grid">
           <div class="card">
             <div class="stat-label" id="ovTotalLabel">予測総合点</div>
             <div class="stat-value accent" id="ovTotal">—</div>
@@ -1475,7 +1792,7 @@ footer {
           <div class="card">
             <div class="stat-label">目標との差</div>
             <div class="stat-value" id="ovDiff">—</div>
-            <div class="stat-sub" id="ovGoalSub">教科別目標の合計との比較</div>
+            <div class="stat-sub" id="ovGoalSub">—</div>
           </div>
           <div class="card">
             <div class="stat-label">入力済み科目</div>
@@ -1483,42 +1800,126 @@ footer {
             <div class="stat-sub" id="ovRateSub">得点率 —</div>
           </div>
           <div class="card">
-            <div class="stat-label">平均点との差（合計）</div>
+            <div class="stat-label">平均点との差合計</div>
             <div class="stat-value" id="ovAvgDiff">—</div>
-            <div class="stat-sub" id="ovAvgSub">平均点入力済みの科目のみ</div>
+            <div class="stat-sub" id="ovAvgSub">—</div>
           </div>
         </div>
 
-        <div class="grid two-col">
+        <div class="grid two-col" style="margin-top:16px;">
           <div class="card">
-            <div class="section-head" style="margin-top:0;">
-              <div>
-                <h2>教科別スコア</h2>
-                <p>満点に対する達成度と目標点との差</p>
-              </div>
-            </div>
-            <div id="ovSubjectBars" class="empty">入力済みの科目がありません。</div>
+            <h2 style="font-size:15px;margin:0 0 8px;">教科別スコアと達成度</h2>
+            <div id="ovSubjectBars"><div class="empty">入力済みの科目がありません。</div></div>
           </div>
-
           <div class="card">
-            <div class="section-head" style="margin-top:0;">
-              <div>
-                <h2>目標・平均点サマリー</h2>
-                <p>得意科目と課題科目のチェック</p>
-              </div>
-            </div>
-            <div id="ovHighlights" class="empty">点数を入力するとハイライトが表示されます。</div>
+            <h2 style="font-size:15px;margin:0 0 12px;">ハイライト</h2>
+            <div id="ovHighlights"><div class="empty">点数を入力するとハイライトが表示されます。</div></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ENTRY (点数入力) ==================== -->
-      <section class="page" id="entry">
+      <!-- ==================== SHARE (掲示板 & グループ) ==================== -->
+      <section class="page" id="share">
         <div class="page-header">
           <div>
-            <h1>点数入力</h1>
-            <p>テストごとの点数・平均点・ばらつきを記録（入力内容は自動で保存されます）</p>
+            <h1>掲示板・グループ</h1>
+            <p>全体掲示板や招待コード制のグループで、テスト結果の共有や質問・返信ができます</p>
           </div>
+          <span class="pill" id="shareAuthStatus">確認中...</span>
+        </div>
+
+        <div class="board-layout">
+          <!-- 左カラム：チャンネル一覧 & グループ参加・作成 -->
+          <div class="board-sidebar-stack">
+            <div class="card" style="padding:14px;">
+              <div style="font-size:11.5px;font-weight:700;color:var(--muted);padding:2px 6px 8px;">掲示板チャンネル</div>
+              <div class="channel-list" id="boardChannelList">
+                <button class="channel-item active" type="button" data-group-id="">
+                  <div class="channel-item-meta">
+                    <strong>🌐 全体掲示板（みんな）</strong>
+                    <small>すべてのユーザーが閲覧・投稿可能</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:16px;">
+              <h2 style="font-size:14px;margin:0 0 8px;">グループコードで参加</h2>
+              <p class="note" style="margin-top:0;margin-bottom:10px;">招待コードを入力して専用掲示板に参加します。</p>
+              <div style="display:flex;gap:8px;">
+                <input id="joinGroupCodeInput" placeholder="例：GRP-A1B2C3" style="text-transform:uppercase;">
+                <button class="btn primary" id="joinGroupBtn" type="button" style="flex-shrink:0;">参加</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:16px;">
+              <h2 style="font-size:14px;margin:0 0 8px;">新しいグループを作成</h2>
+              <div class="field" style="margin-bottom:8px;">
+                <label for="newGroupNameInput">グループ名</label>
+                <input id="newGroupNameInput" placeholder="例：3年2組 テスト対策">
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="newGroupDescInput">説明（任意）</label>
+                <input id="newGroupDescInput" placeholder="例：定期テストの目標や結果を共有しよう">
+              </div>
+              <button class="btn" id="createGroupBtn" type="button" style="width:100%;">グループを作成</button>
+            </div>
+
+            <div class="card" style="padding:16px;">
+              <h2 style="font-size:14px;margin:0 0 8px;">単発コードで共有（オフライン可）</h2>
+              <p class="note" style="margin-top:0;margin-bottom:10px;">1回分のテスト記録を文字列コードで受け渡しできます。</p>
+              <div style="display:flex;gap:6px;margin-bottom:8px;">
+                <button class="btn small" id="copyShareCodeBtn" type="button" style="flex:1;">選択中をコード化</button>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <input id="importShareCodeInput" placeholder="GRADE-... を貼付" style="font-size:12px;padding:7px 9px;">
+                <button class="btn small" id="loadShareCodeBtn" type="button" style="flex-shrink:0;">開く</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右カラム：選択中の掲示板スレッド -->
+          <div>
+            <div class="board-header-card" id="boardHeaderCard">
+              <div>
+                <h2 id="activeBoardTitle" style="margin:0;font-size:17px;font-weight:800;">🌐 全体掲示板（みんな）</h2>
+                <p id="activeBoardDesc" class="note" style="margin:4px 0 0;">全体の学習記録・質問・雑談スレッド</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;" id="activeBoardActions">
+                <button class="btn small" id="refreshFeedBtn" type="button">更新</button>
+              </div>
+            </div>
+
+            <!-- 新規投稿フォーム -->
+            <div class="card" style="margin-bottom:16px;">
+              <div style="font-size:13.5px;font-weight:800;margin-bottom:10px;" id="postComposerHeading">全体掲示板に投稿する</div>
+              <div class="field" style="margin-bottom:10px;">
+                <input id="postTitleInput" placeholder="タイトル（任意・例：2学期中間テストの結果共有！）">
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <textarea id="postBodyInput" rows="3" placeholder="メッセージ、質問、感想などを入力..."></textarea>
+              </div>
+              <div class="controls" style="justify-content:space-between;">
+                <div class="field" style="max-width:340px;">
+                  <label for="shareRecordSelect">テスト記録を添付（任意）</label>
+                  <select id="shareRecordSelect"></select>
+                </div>
+                <button class="btn primary" id="publishShareBtn" type="button">掲示板に投稿</button>
+              </div>
+            </div>
+
+            <!-- 投稿スレッド一覧 -->
+            <div id="publicFeedList" class="feed-list">
+              <div class="empty">読み込み中...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ENTRY (テストタブ専用・サブタブ2) ==================== -->
+      <section class="page" id="entry">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+          <span class="muted" style="font-size:12.5px;">テストごとの点数・平均点・ばらつきを記録（入力内容は自動で保存されます）</span>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="pill" id="autoSaveStatus" style="background:var(--bg-subtle);color:var(--muted);">自動保存オン</span>
             <span class="pill" id="entryCount">0 / 6 教科入力済み</span>
@@ -1599,9 +2000,9 @@ footer {
         </div>
       </section>
 
-      <!-- ==================== RANK (順位分析) ==================== -->
+      <!-- ==================== RANK (順位分析 / サブタブ3兼グローバル) ==================== -->
       <section class="page" id="rank">
-        <div class="page-header">
+        <div class="page-header" id="rankGlobalHeader">
           <div>
             <h1>順位分析</h1>
             <p>平均点・標準偏差・学年人数からの統計的な推定</p>
@@ -1610,7 +2011,7 @@ footer {
 
         <div class="card">
           <div class="controls">
-            <div class="field">
+            <div class="field" id="rankRecordField">
               <label for="rankRecord">分析するテスト</label>
               <select id="rankRecord"></select>
             </div>
@@ -1643,55 +2044,6 @@ footer {
           <div id="rankSubjects" class="empty">順位を計算すると教科別のZスコアを表示します。</div>
         </div>
         <p class="note">注意：これは統計モデルによる参考推定であり、実際の順位を保証するものではありません。</p>
-      </section>
-
-      <!-- ==================== SHARE (共有・みんな) ==================== -->
-      <section class="page" id="share">
-        <div class="page-header">
-          <div>
-            <h1>共有・みんな</h1>
-            <p>テスト記録をみんなに公開したり、共有コードで友だちと交換できます</p>
-          </div>
-          <span class="pill" id="shareAuthStatus">確認中...</span>
-        </div>
-
-        <div class="grid two-even">
-          <div class="card">
-            <h2 style="font-size:15px;margin:0 0 12px;">みんなに公開する</h2>
-            <div class="field" style="margin-bottom:10px;">
-              <label for="shareRecordSelect">公開するテスト記録</label>
-              <select id="shareRecordSelect"></select>
-            </div>
-            <div class="field" style="margin-bottom:12px;">
-              <label for="shareNoteInput">ひとことメモ（任意）</label>
-              <input id="shareNoteInput" placeholder="例：数学がんばった！">
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn primary" id="publishShareBtn">フィードに公開</button>
-              <button class="btn" id="copyShareCodeBtn">共有コードをコピー</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2 style="font-size:15px;margin:0 0 12px;">共有コードを読み込む</h2>
-            <p class="note" style="margin-top:0;margin-bottom:10px;">友だちから送られた <code>GRADE-...</code> コードを貼り付けると中身を閲覧できます。</p>
-            <div class="field" style="margin-bottom:12px;">
-              <textarea id="importShareCodeInput" rows="3" placeholder="GRADE-... を貼り付け"></textarea>
-            </div>
-            <button class="btn" id="loadShareCodeBtn">コードを読み込む</button>
-          </div>
-        </div>
-
-        <div class="section-head">
-          <div>
-            <h2>みんなの公開記録</h2>
-            <p>クリックすると教科別のスコア詳細を確認できます</p>
-          </div>
-          <button class="btn small" id="refreshFeedBtn">更新</button>
-        </div>
-        <div id="publicFeedList" class="feed-list">
-          <div class="empty">読み込み中...</div>
-        </div>
       </section>
 
       <!-- ==================== SETTINGS (設定) ==================== -->
@@ -1740,7 +2092,12 @@ footer {
 
         <div class="card" style="margin-top:16px;">
           <h2 style="font-size:15px;margin:0;">バックアップとデータ管理</h2>
-          <p class="note">テスト記録はこのブラウザに保存されます。別端末へ移行する場合はバックアップファイル（JSON）を保存してください。</p>
+          <p class="note">ログイン中はテスト記録と設定がクラウドに自動同期され、別の端末からも同じアカウントで続きを利用できます。</p>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);">
+            <span style="font-size:12.5px;font-weight:700;">アカウント同期状態：</span>
+            <span class="sync-pill" id="settingsSyncStatus" style="margin-top:0;">未ログイン（ローカル保存のみ）</span>
+            <button class="btn small" id="forceCloudSyncBtn" style="margin-left:auto;">今すぐ同期</button>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
             <button class="btn" id="exportBtn">バックアップを保存</button>
             <button class="btn" id="importBtn">バックアップから復元</button>
@@ -1844,7 +2201,11 @@ import {
   setDoc,
   addDoc,
   getDocs,
+  updateDoc,
   deleteDoc,
+  arrayUnion,
+  arrayRemove,
+  onSnapshot,
   collection
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -1863,6 +2224,18 @@ const FIREBASE_CONFIG = {
 const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /board_posts/{docId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.authorUid;
+    }
+    match /groups/{groupId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerUid;
+    }
     match /shared_records/{docId} {
       allow read: if true;
       allow create: if request.auth != null;
@@ -1931,52 +2304,64 @@ const VARIANCE_LEVELS = [
 
 const STORAGE_KEY = "grade_tracker_single_html_v1";
 
-/* ==========================================================================
-   アプリケーション状態
-   ========================================================================== */
-let state = loadState();
-let currentUser = null;
-let openTabIds = [];        // 上部タブバーに開いているテストID（"__new__" は新規作成タブ）
-let activeTabId = null;     // null の場合はホームタブ選択中
-let activePage = "home";
-let draft = makeBlankDraft("中間");
-let editingId = null;
-let authMode = "login";
-let toastTimer = null;
-let autoSaveTimer = null;
-
 function cloneObj(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
 function loadState() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (raw && Array.isArray(raw.records) && raw.settings) {
-      return {
-        records: raw.records,
-        settings: Object.assign(cloneObj(DEFAULTS), raw.settings),
-        studentCount: raw.studentCount || 240,
-        theme: raw.theme === "dark" ? "dark" : "light"
-      };
-    }
-  } catch (e) {
-    console.warn("状態読み込み失敗:", e);
-  }
-  return {
+  const fallback = {
     records: [],
     settings: cloneObj(DEFAULTS),
     studentCount: 240,
     theme: "light"
   };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      records: Array.isArray(parsed.records) ? parsed.records : [],
+      settings: parsed.settings && typeof parsed.settings === "object"
+        ? Object.assign(cloneObj(DEFAULTS), parsed.settings)
+        : cloneObj(DEFAULTS),
+      studentCount: Number(parsed.studentCount) || 240,
+      theme: parsed.theme === "dark" ? "dark" : "light"
+    };
+  } catch (e) {
+    console.error("読み込みエラー:", e);
+    return fallback;
+  }
 }
 
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    console.error("保存エラー:", e);
-  }
+/* ==========================================================================
+   アプリケーション状態
+   ========================================================================== */
+let state = loadState();
+let currentUser = null;
+let openTabIds = [];          // 上部タブバーに開いているテストID（"__new__" は新規作成タブ）
+let activeTabId = null;       // null の場合はグローバル画面表示中
+let activePage = "home";      // グローバル画面の現在ページ ("home" | "history" | "rank" | "share" | "settings")
+let activeSubtab = "overview";// テストタブ内の現在サブタブ ("overview" | "entry" | "rank")
+let draft = makeBlankDraft("中間");
+let editingId = null;
+let autoSaveTimer = null;
+let authMode = "login";
+let cloudUnsubscribe = null;
+let cloudSaveTimer = null;
+let isApplyingCloud = false;
+let activeBoardGroupId = null; // null = 全体掲示板, string = グループID
+let myGroups = [];             // 参加中のグループ一覧
+
+/* ==========================================================================
+   共通ユーティリティ・集計・永続化・クラウド同期
+   ========================================================================== */
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function getSubjects(type) {
@@ -1991,37 +2376,278 @@ function makeBlankDraft(type) {
   return obj;
 }
 
-// テスト記録の合計点・予測総合点・得点率・目標差を算出する関数
 function calcSummary(data, type) {
   const ss = getSubjects(type);
-  const allMax = ss.reduce((acc, s) => acc + getSubjectMax(s), 0);
-  const goal = ss.reduce((acc, s) => acc + (state.settings[s]?.target ?? DEFAULTS[s]?.target ?? 90), 0);
-  const filled = ss.filter((s) => data && data[s] && data[s].score !== "" && data[s].score !== undefined && Number.isFinite(Number(data[s].score)));
-  if (!filled.length) {
-    return { count: 0, total: null, avg: null, goal, gap: null, actual: null, allMax };
+  let allMax = 0;
+  let goal = 0;
+  let filledScoreSum = 0;
+  let filledMaxSum = 0;
+  let count = 0;
+
+  ss.forEach((s) => {
+    const maxPts = getSubjectMax(s);
+    const target = state.settings[s]?.target ?? DEFAULTS[s].target;
+    allMax += maxPts;
+    goal += target;
+
+    const raw = data?.[s]?.score;
+    if (raw !== "" && raw !== undefined && Number.isFinite(Number(raw))) {
+      filledScoreSum += Number(raw);
+      filledMaxSum += maxPts;
+      count++;
+    }
+  });
+
+  if (count === 0) {
+    return {
+      count: 0,
+      allMax,
+      goal,
+      avg: null,
+      actual: null,
+      total: null,
+      gap: null
+    };
   }
-  const sum = filled.reduce((acc, s) => acc + Number(data[s].score), 0);
-  const filledMax = filled.reduce((acc, s) => acc + getSubjectMax(s), 0);
-  const rate = filledMax > 0 ? sum / filledMax : 0;
-  const avg = rate * 100;
-  const total = rate * allMax;
-  const actual = filled.length === ss.length ? sum : null;
-  return { count: filled.length, total, avg, goal, gap: total - goal, actual, allMax };
+
+  const avg = filledMaxSum > 0 ? (filledScoreSum / filledMaxSum) * 100 : 0;
+  const actual = count === ss.length ? filledScoreSum : null;
+  const total = actual !== null ? actual : (avg / 100) * allMax;
+  const gap = total - goal;
+
+  return {
+    count,
+    allMax,
+    goal,
+    avg,
+    actual,
+    total,
+    gap
+  };
 }
 
-function escapeHtml(str) {
-  return String(str ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error("ローカル保存エラー:", e);
+  }
+  if (currentUser && !isApplyingCloud) {
+    scheduleCloudSync();
+  }
 }
+
+function updateSyncStatusUI(text, status = "idle") {
+  const targets = [
+    document.getElementById("sidebarSyncStatus"),
+    document.getElementById("settingsSyncStatus")
+  ];
+  targets.forEach((el) => {
+    if (!el) return;
+    el.textContent = text;
+    el.className = "sync-pill" + (status !== "idle" ? ` ${status}` : "");
+  });
+}
+
+function scheduleCloudSync() {
+  if (!isFirebaseReady || !currentUser) return;
+  updateSyncStatusUI("同期中...", "syncing");
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => {
+    syncToCloud(false);
+  }, 500);
+}
+
+async function syncToCloud(forceImmediate = false) {
+  if (!isFirebaseReady || !currentUser) return false;
+  if (forceImmediate) clearTimeout(cloudSaveTimer);
+
+  updateSyncStatusUI("同期中...", "syncing");
+  try {
+    await setDoc(doc(fbDb, "users", currentUser.uid), {
+      displayName: currentUser.displayName,
+      handle: currentUser.handle,
+      records: state.records,
+      settings: state.settings,
+      studentCount: state.studentCount,
+      theme: state.theme,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+
+    const timeStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+    updateSyncStatusUI(`同期済み (${timeStr})`, "synced");
+    return true;
+  } catch (err) {
+    console.error("クラウド同期エラー:", err);
+    updateSyncStatusUI("同期エラー", "error");
+    return false;
+  }
+}
+
+function mergeRecords(localRecords, cloudRecords) {
+  const map = new Map();
+  (Array.isArray(cloudRecords) ? cloudRecords : []).forEach((r) => {
+    if (r && r.id) map.set(r.id, r);
+  });
+  (Array.isArray(localRecords) ? localRecords : []).forEach((r) => {
+    if (!r || !r.id) return;
+    const existing = map.get(r.id);
+    if (!existing) {
+      map.set(r.id, r);
+    } else {
+      const localTime = String(r.updated || "");
+      const cloudTime = String(existing.updated || "");
+      if (localTime > cloudTime) map.set(r.id, r);
+    }
+  });
+  return Array.from(map.values()).sort((a, b) => a.year - b.year || (a.type === "中間" ? -1 : 1));
+}
+
+function applyCloudSnapshotData(data, mergeWithLocal = false) {
+  if (!data || typeof data !== "object") return false;
+  isApplyingCloud = true;
+  try {
+    const cloudRecords = Array.isArray(data.records) ? data.records : [];
+    const nextRecords = mergeWithLocal
+      ? mergeRecords(state.records, cloudRecords)
+      : cloudRecords;
+
+    const nextSettings = data.settings && typeof data.settings === "object"
+      ? Object.assign(cloneObj(DEFAULTS), data.settings)
+      : state.settings;
+
+    const nextTheme = data.theme === "dark" || data.theme === "light" ? data.theme : state.theme;
+    const nextStudentCount = Number(data.studentCount) || state.studentCount || 240;
+
+    state = {
+      records: nextRecords,
+      settings: nextSettings,
+      studentCount: nextStudentCount,
+      theme: nextTheme
+    };
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error("ローカル保存エラー:", e);
+    }
+
+    applyTheme(state.theme, false);
+    if (editingId) {
+      const updatedRec = state.records.find((r) => r.id === editingId);
+      if (updatedRec) loadRecordIntoDraft(updatedRec);
+    }
+    renderAll();
+    if (activeTabId !== null) {
+      updateTestSubtabBar();
+      if (activeSubtab === "overview") renderOverview();
+      if (activeSubtab === "rank") calculateRank();
+    }
+    return true;
+  } finally {
+    isApplyingCloud = false;
+  }
+}
+
+async function initCloudSyncForUser(uid) {
+  if (!isFirebaseReady || !uid) return;
+  stopCloudSync();
+  updateSyncStatusUI("クラウド確認中...", "syncing");
+
+  try {
+    const userRef = doc(fbDb, "users", uid);
+    const snap = await getDoc(userRef);
+
+    if (snap.exists() && Array.isArray(snap.data().records)) {
+      const localCountBefore = state.records.length;
+      applyCloudSnapshotData(snap.data(), true);
+      if (localCountBefore > 0) {
+        await syncToCloud(true);
+      } else {
+        updateSyncStatusUI("同期済み", "synced");
+      }
+    } else {
+      await syncToCloud(true);
+    }
+
+    cloudUnsubscribe = onSnapshot(userRef, (docSnap) => {
+      if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
+      const d = docSnap.data();
+      if (Array.isArray(d.records)) {
+        applyCloudSnapshotData(d, false);
+        updateSyncStatusUI("同期済み", "synced");
+      }
+    }, (err) => {
+      console.warn("リアルタイム同期リスナーエラー:", err);
+    });
+  } catch (err) {
+    console.error("クラウド初期化エラー:", err);
+    updateSyncStatusUI("同期エラー", "error");
+  }
+}
+
+function stopCloudSync() {
+  if (cloudUnsubscribe) {
+    cloudUnsubscribe();
+    cloudUnsubscribe = null;
+  }
+  clearTimeout(cloudSaveTimer);
+  updateSyncStatusUI("ローカル保存のみ", "idle");
+}
+
+document.getElementById("forceCloudSyncBtn").addEventListener("click", async () => {
+  if (!currentUser) {
+    openAuthModal();
+    showToast("クラウド同期するにはログインしてください");
+    return;
+  }
+  const ok = await syncToCloud(true);
+  if (ok) showToast("クラウドと同期しました");
+  else showToast("同期に失敗しました");
+});
 
 /* ==========================================================================
-   Toast & Custom Confirm Modal (alert / confirm 不使用)
+   テーマ切替・モバイルサイドバー・トースト・確認モーダル
    ========================================================================== */
+function applyTheme(theme, shouldPersist = false) {
+  const mode = theme === "dark" ? "dark" : "light";
+  state.theme = mode;
+  document.documentElement.setAttribute("data-theme", mode);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", mode === "dark" ? "#0b1120" : "#f8fafc");
+
+  const labelEl = document.getElementById("quickThemeLabel");
+  const iconEl = document.getElementById("quickThemeIcon");
+  if (labelEl) labelEl.textContent = mode === "dark" ? "ダークモード" : "ライトモード";
+  if (iconEl) iconEl.textContent = mode === "dark" ? "🌙" : "☀️";
+
+  const lightCard = document.getElementById("themeCardLight");
+  const darkCard = document.getElementById("themeCardDark");
+  if (lightCard) lightCard.classList.toggle("active", mode === "light");
+  if (darkCard) darkCard.classList.toggle("active", mode === "dark");
+
+  if (shouldPersist) persist();
+}
+
+document.getElementById("quickThemeBtn").addEventListener("click", () => {
+  applyTheme(state.theme === "dark" ? "light" : "dark", true);
+});
+document.getElementById("themeCardLight").addEventListener("click", () => applyTheme("light", true));
+document.getElementById("themeCardDark").addEventListener("click", () => applyTheme("dark", true));
+
+function setMobileSidebar(open) {
+  document.getElementById("sidebar").classList.toggle("open", open);
+  document.getElementById("sidebarBackdrop").classList.toggle("open", open);
+}
+
+document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+  const isOpen = document.getElementById("sidebar").classList.contains("open");
+  setMobileSidebar(!isOpen);
+});
+document.getElementById("sidebarBackdrop").addEventListener("click", () => setMobileSidebar(false));
+
+let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toast");
   if (!el) return;
@@ -2033,119 +2659,160 @@ function showToast(msg) {
   }, 2600);
 }
 
-let confirmResolver = null;
-function showConfirm(message, title = "確認", okLabel = "実行する") {
+function showConfirm(message, title = "確認", okText = "実行する") {
   return new Promise((resolve) => {
-    confirmResolver = resolve;
+    const backdrop = document.getElementById("confirmModal");
     document.getElementById("confirmTitle").textContent = title;
     document.getElementById("confirmMessage").textContent = message;
-    document.getElementById("confirmOkBtn").textContent = okLabel;
-    document.getElementById("confirmModal").classList.add("open");
+    const okBtn = document.getElementById("confirmOkBtn");
+    const cancelBtn = document.getElementById("confirmCancelBtn");
+    const cancelX = document.getElementById("confirmCancelX");
+    okBtn.textContent = okText;
+
+    const cleanup = (result) => {
+      backdrop.classList.remove("open");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      cancelX.removeEventListener("click", onCancel);
+      backdrop.removeEventListener("click", onBackdrop);
+      resolve(result);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === backdrop) cleanup(false);
+    };
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    cancelX.addEventListener("click", onCancel);
+    backdrop.addEventListener("click", onBackdrop);
+    backdrop.classList.add("open");
   });
 }
 
-function closeConfirm(result) {
-  document.getElementById("confirmModal").classList.remove("open");
-  if (confirmResolver) {
-    const fn = confirmResolver;
-    confirmResolver = null;
-    fn(result);
+/* ==========================================================================
+   サイドバー・ページ遷移・タブ & サブタブ管理 (Pattern B)
+   ========================================================================== */
+function updateTestSubtabBar() {
+  const bar = document.getElementById("testSubtabBar");
+  if (!bar) return;
+
+  if (activeTabId === null) {
+    bar.classList.remove("open");
+    return;
   }
+
+  bar.classList.add("open");
+  const isNew = activeTabId === "__new__";
+  const rec = isNew ? null : state.records.find((r) => r.id === activeTabId);
+
+  if (isNew) {
+    document.getElementById("subtabTestTitle").textContent = "新規テスト作成";
+    document.getElementById("subtabTestMeta").textContent = "点数を入力すると自動で保存され、詳細・順位分析も閲覧できます";
+    document.getElementById("subtabTestBadge").textContent = "新規作成中";
+  } else if (rec) {
+    const x = calcSummary(rec.data, rec.type);
+    document.getElementById("subtabTestTitle").textContent = rec.name;
+    document.getElementById("subtabTestMeta").textContent = `${rec.year}年度 · ${rec.type}テスト（${x.allMax}点満点）`;
+    document.getElementById("subtabTestBadge").textContent = x.actual === null ? "予測集計" : "全科目完了";
+  }
+
+  document.querySelectorAll("#testSubtabBar [data-subtab]").forEach((btn) => {
+    const sub = btn.dataset.subtab;
+    btn.classList.toggle("active", sub === activeSubtab);
+    btn.classList.toggle("subtab-pending", isNew && sub !== "entry");
+  });
 }
 
-document.getElementById("confirmOkBtn").addEventListener("click", () => closeConfirm(true));
-document.getElementById("confirmCancelBtn").addEventListener("click", () => closeConfirm(false));
-document.getElementById("confirmCancelX").addEventListener("click", () => closeConfirm(false));
-document.getElementById("confirmModal").addEventListener("click", (e) => {
-  if (e.target.id === "confirmModal") closeConfirm(false);
-});
+function updateNavigationUI() {
+  const isGlobal = activeTabId === null;
 
-/* ==========================================================================
-   テーマ切り替え (Light Default / Dark)
-   ========================================================================== */
-function applyTheme(theme) {
-  const t = theme === "dark" ? "dark" : "light";
-  state.theme = t;
-  document.documentElement.setAttribute("data-theme", t);
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", t === "dark" ? "#0b1120" : "#f8fafc");
-
-  document.getElementById("quickThemeLabel").textContent = t === "dark" ? "ダークモード" : "ライトモード";
-  document.getElementById("quickThemeIcon").textContent = t === "dark" ? "🌙" : "☀️";
-  document.getElementById("themeCardLight").classList.toggle("active", t === "light");
-  document.getElementById("themeCardDark").classList.toggle("active", t === "dark");
-  persist();
-}
-
-document.getElementById("quickThemeBtn").addEventListener("click", () => {
-  applyTheme(state.theme === "dark" ? "light" : "dark");
-});
-document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-  btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
-});
-
-/* ==========================================================================
-   モバイルサイドバー制御
-   ========================================================================== */
-function setMobileSidebar(open) {
-  document.getElementById("sidebar").classList.toggle("open", open);
-  document.getElementById("sidebarBackdrop").classList.toggle("open", open);
-}
-document.getElementById("mobileMenuBtn").addEventListener("click", () => setMobileSidebar(true));
-document.getElementById("sidebarBackdrop").addEventListener("click", () => setMobileSidebar(false));
-
-/* ==========================================================================
-   サイドバー・ページ遷移・タブ管理
-   ========================================================================== */
-function updateSidebarLockState() {
-  const isHomeTab = activeTabId === null;
+  // 左サイドバーは常にすべてクリック可能。グローバル画面表示中のみ該当項目をハイライト
   document.querySelectorAll(".sidebar-nav .nav-item").forEach((btn) => {
     const page = btn.dataset.page;
-    const allowedOnHome = page === "share" || page === "settings";
-    const locked = isHomeTab && !allowedOnHome;
-    btn.disabled = locked;
-    btn.classList.toggle("locked", locked);
-    btn.classList.toggle("active", page === activePage && !locked);
+    btn.disabled = false;
+    btn.classList.remove("locked");
+    btn.classList.toggle("active", isGlobal && page === activePage);
   });
+
+  // 上部タブバーのホームアイコンは「ホーム」表示中のみアクティブ
+  const homeBtn = document.getElementById("homeTabBtn");
+  if (homeBtn) {
+    homeBtn.classList.toggle("active", isGlobal && activePage === "home");
+  }
+
+  // 順位分析画面のヘッダー・テスト選択UIはグローバル表示時のみ表示（テストタブ内はサブタブバーと連動）
+  const rankGlobalHeader = document.getElementById("rankGlobalHeader");
+  const rankRecordField = document.getElementById("rankRecordField");
+  if (rankGlobalHeader) rankGlobalHeader.style.display = isGlobal ? "flex" : "none";
+  if (rankRecordField) rankRecordField.style.display = isGlobal ? "flex" : "none";
+
+  updateTestSubtabBar();
 }
 
 function showPage(pageId) {
-  if (activeTabId === null && pageId !== "home" && pageId !== "share" && pageId !== "settings") {
-    pageId = "home";
-  }
+  // グローバル画面（ホーム・記録一覧・順位分析・共有・設定）へ切り替え
+  activeTabId = null;
   activePage = pageId;
+
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === pageId));
-  updateSidebarLockState();
+  renderTabs();
+  updateNavigationUI();
   setMobileSidebar(false);
 
   if (pageId === "home") renderHome();
-  if (pageId === "overview") renderOverview();
-  if (pageId === "entry") renderEntryRows();
   if (pageId === "history") renderHistory();
-  if (pageId === "rank") {
-    renderRankSelect();
-    if (activeTabId && activeTabId !== "__new__") {
-      document.getElementById("rankRecord").value = activeTabId;
-    }
-  }
+  if (pageId === "rank") renderRankSelect();
   if (pageId === "share") {
     renderShareSelect();
-    loadPublicFeed();
+    loadGroupsAndBoard();
   }
   if (pageId === "settings") renderSettings();
 }
 
+function switchTestSubtab(subtab) {
+  if (activeTabId === null) return;
+  if (activeTabId === "__new__" && subtab !== "entry") {
+    showToast("先に点数を入力してください");
+    return;
+  }
+
+  activeSubtab = subtab;
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === subtab));
+  updateNavigationUI();
+
+  if (subtab === "overview") renderOverview();
+  if (subtab === "entry") renderEntryRows();
+  if (subtab === "rank") {
+    renderRankSelect();
+    if (activeTabId && activeTabId !== "__new__") {
+      document.getElementById("rankRecord").value = activeTabId;
+      calculateRank();
+    }
+  }
+}
+
 document.querySelectorAll(".sidebar-nav .nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
-    if (btn.disabled) return;
     showPage(btn.dataset.page);
   });
+});
+
+document.querySelectorAll("#testSubtabBar [data-subtab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switchTestSubtab(btn.dataset.subtab);
+  });
+});
+
+document.getElementById("homeAllHistoryBtn").addEventListener("click", () => {
+  showPage("history");
 });
 
 function renderTabs() {
   const container = document.getElementById("dynamicTabs");
   const homeBtn = document.getElementById("homeTabBtn");
-  homeBtn.classList.toggle("active", activeTabId === null);
+  homeBtn.classList.toggle("active", activeTabId === null && activePage === "home");
 
   openTabIds = openTabIds.filter((id) => id === "__new__" || state.records.some((r) => r.id === id));
 
@@ -2176,12 +2843,10 @@ function renderTabs() {
     });
   });
 
-  updateSidebarLockState();
+  updateNavigationUI();
 }
 
 function selectHomeTab() {
-  activeTabId = null;
-  renderTabs();
   showPage("home");
 }
 
@@ -2195,24 +2860,24 @@ function openNewRecordTab() {
   draft = makeBlankDraft("中間");
   setAutoSaveStatus("入力すると自動保存されます", "idle");
   renderTabs();
-  showPage("entry");
+  switchTestSubtab("entry");
 }
 
-function openRecordInTab(recordId, targetPage = "overview") {
+function openRecordInTab(recordId, targetSubtab = "overview") {
   const rec = state.records.find((r) => r.id === recordId);
   if (!rec) return;
   if (!openTabIds.includes(recordId)) openTabIds.push(recordId);
   activeTabId = recordId;
   loadRecordIntoDraft(rec);
   renderTabs();
-  showPage(targetPage);
+  switchTestSubtab(targetSubtab);
 }
 
 function selectTab(tabId) {
   if (tabId === "__new__") {
     activeTabId = "__new__";
     renderTabs();
-    showPage("entry");
+    switchTestSubtab("entry");
     return;
   }
   const rec = state.records.find((r) => r.id === tabId);
@@ -2221,8 +2886,8 @@ function selectTab(tabId) {
   loadRecordIntoDraft(rec);
   renderTabs();
 
-  const keepPage = ["overview", "entry", "history", "rank"].includes(activePage) ? activePage : "overview";
-  showPage(keepPage);
+  const keepSubtab = ["overview", "entry", "rank"].includes(activeSubtab) ? activeSubtab : "overview";
+  switchTestSubtab(keepSubtab);
 }
 
 function closeTab(tabId) {
@@ -2259,8 +2924,8 @@ function openAddMenu() {
   if (!state.records.length) {
     listEl.innerHTML = '<div class="add-menu-empty">保存済みのテストはまだありません</div>';
   } else {
-    const reversed = [...state.records].reverse();
-    listEl.innerHTML = reversed.map((r) => {
+    const recentFive = [...state.records].reverse().slice(0, 5);
+    listEl.innerHTML = recentFive.map((r) => {
       const sum = calcSummary(r.data, r.type);
       const pts = sum.total === null ? "—" : `${Math.round(sum.total)}点`;
       return `
@@ -2269,7 +2934,12 @@ function openAddMenu() {
           <small class="muted">${pts}</small>
         </button>
       `;
-    }).join("");
+    }).join("") + `
+      <div class="add-menu-divider"></div>
+      <button class="add-menu-item" type="button" id="menuViewAllHistory" style="color:var(--accent);font-size:12.5px;">
+        <span>記録一覧をすべて見る →</span>
+      </button>
+    `;
 
     listEl.querySelectorAll("[data-open-existing]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2277,6 +2947,14 @@ function openAddMenu() {
         openRecordInTab(btn.dataset.openExisting, "overview");
       });
     });
+
+    const viewAllBtn = document.getElementById("menuViewAllHistory");
+    if (viewAllBtn) {
+      viewAllBtn.addEventListener("click", () => {
+        closeAddMenu();
+        showPage("history");
+      });
+    }
   }
 
   const rect = tabAddBtn.getBoundingClientRect();
@@ -2490,6 +3168,7 @@ function performAutoSave() {
   activeTabId = rec.id;
 
   renderTabs();
+  updateTestSubtabBar();
   renderHome();
   renderRankSelect();
   renderShareSelect();
@@ -2654,14 +3333,11 @@ function renderHome() {
 }
 
 /* ==========================================================================
-   タブ専用 Overview 画面
+   タブ専用 Overview 画面 (サブタブ1)
    ========================================================================== */
 function renderOverview() {
   const rec = state.records.find((r) => r.id === activeTabId);
   if (!rec) {
-    document.getElementById("ovTitle").textContent = "テスト未選択";
-    document.getElementById("ovSub").textContent = "保存済みのテストタブを選択してください";
-    document.getElementById("ovBadge").textContent = "—";
     document.getElementById("ovTotal").textContent = "—";
     document.getElementById("ovDiff").textContent = "—";
     document.getElementById("ovCount").textContent = "0 / 0";
@@ -2673,10 +3349,6 @@ function renderOverview() {
 
   const ss = getSubjects(rec.type);
   const x = calcSummary(rec.data, rec.type);
-
-  document.getElementById("ovTitle").textContent = rec.name;
-  document.getElementById("ovSub").textContent = `${rec.year}年度 · ${rec.type}テスト（${x.allMax}点満点）`;
-  document.getElementById("ovBadge").textContent = x.actual === null ? "予測集計" : "全科目完了";
 
   document.getElementById("ovTotalLabel").textContent = x.actual === null ? "予測総合点" : "実際の合計点";
   document.getElementById("ovTotal").textContent = x.total === null ? "—" : `${Math.round(x.total)}点`;
@@ -2762,16 +3434,6 @@ function renderOverview() {
     </div>
   `;
 }
-
-document.getElementById("overviewEditBtn").addEventListener("click", () => {
-  if (activeTabId && activeTabId !== "__new__") showPage("entry");
-});
-document.getElementById("overviewRankBtn").addEventListener("click", () => {
-  if (activeTabId && activeTabId !== "__new__") {
-    showPage("rank");
-    calculateRank();
-  }
-});
 
 /* ==========================================================================
    記録一覧 (History)
@@ -3042,7 +3704,10 @@ function calculateRank() {
   const rankBest = Math.max(1, Math.min(N, Math.round(0.5 + N * (1 - pctHigh))));
   const rankWorst = Math.max(1, Math.min(N, Math.round(0.5 + N * (1 - pctLow))));
 
-  document.getElementById("rankValue").textContent = `${rank}位 / ${N}人`;
+  const rankTierClass = getRankTierClass(rank);
+  const rankEl = document.getElementById("rankValue");
+  rankEl.className = "rank-big";
+  rankEl.innerHTML = `<span class="${rankTierClass}">${rank}位</span> <span class="muted" style="font-size:0.58em;font-weight:700;">/ ${N}人</span>`;
   document.getElementById("rankRange").textContent = `参考範囲：約${Math.min(rankBest, rankWorst)}〜${Math.max(rankBest, rankWorst)}位`;
   document.getElementById("rankProgress").style.width = `${percentile * 100}%`;
   document.getElementById("rankPercent").textContent = `推定上位 ${(100 * (1 - percentile)).toFixed(1)}% · 総合Zスコア ${z.toFixed(2)}`;
@@ -3082,6 +3747,20 @@ function calculateRank() {
 
 document.getElementById("calcRank").addEventListener("click", calculateRank);
 
+function getRankTierClass(rank) {
+  if (rank === 1) return "rank-gold";
+  if (rank === 2) return "rank-silver";
+  if (rank === 3) return "rank-bronze";
+  if (rank <= 10) return "rank-red";
+  if (rank <= 20) return "rank-orange";
+  if (rank <= 30) return "rank-daidai";
+  if (rank <= 40) return "rank-blue";
+  if (rank <= 50) return "rank-lightblue";
+  if (rank <= 60) return "rank-green";
+  if (rank <= 70) return "rank-brown";
+  return "rank-gray";
+}
+
 /* ==========================================================================
    設定画面 (Settings & Backup)
    ========================================================================== */
@@ -3114,7 +3793,11 @@ document.getElementById("saveSettings").addEventListener("click", () => {
   persist();
   renderEntryRows();
   renderHome();
-  if (activePage === "overview") renderOverview();
+  if (activeTabId !== null) {
+    updateTestSubtabBar();
+    if (activeSubtab === "overview") renderOverview();
+    if (activeSubtab === "rank") calculateRank();
+  }
   showToast("教科設定を保存しました");
 });
 
@@ -3189,6 +3872,11 @@ function handleToEmail(handle) {
   return `${handle.slice(1).toLowerCase()}@grade.app`;
 }
 
+function isAdminUser() {
+  if (!currentUser || !currentUser.handle) return false;
+  return currentUser.handle.replace(/^@/, "").toLowerCase() === "yoshi132";
+}
+
 function updateAccountUI() {
   const avatar = document.getElementById("sidebarAvatar");
   const nameEl = document.getElementById("sidebarUserName");
@@ -3201,11 +3889,13 @@ function updateAccountUI() {
     nameEl.textContent = currentUser.displayName || "ユーザー";
     handleEl.textContent = currentUser.handle || "@user";
     shareStatus.textContent = `ログイン中：${currentUser.handle}`;
+    updateSyncStatusUI("クラウド同期オン", "synced");
   } else {
     avatar.textContent = "?";
     nameEl.textContent = "ログイン / 新規登録";
     handleEl.textContent = isFirebaseReady ? "Firebase 連携準備OK" : "オフライン";
     shareStatus.textContent = "未ログイン（閲覧のみ可）";
+    updateSyncStatusUI("ローカル保存のみ", "idle");
   }
 }
 
@@ -3359,23 +4049,58 @@ if (isFirebaseReady) {
         // 権限エラー時は Auth 側の情報をそのまま使用
       }
       currentUser = { uid: user.uid, displayName, handle };
+      updateAccountUI();
+      await initCloudSyncForUser(user.uid);
+      if (activeTabId === null && activePage === "share") {
+        await loadGroupsAndBoard();
+      }
     } else {
       currentUser = null;
+      myGroups = [];
+      activeBoardGroupId = null;
+      stopCloudSync();
+      updateAccountUI();
+      if (activeTabId === null && activePage === "share") {
+        renderGroupChannels();
+        loadBoardPosts();
+      }
     }
-    updateAccountUI();
   });
 }
 
 /* ==========================================================================
-   共有・みんな (Share Feed & Share Code)
+   掲示板 & グループシステム (Bulletin Board & Groups)
    ========================================================================== */
 function renderShareSelect() {
   const sel = document.getElementById("shareRecordSelect");
+  const baseOption = '<option value="">添付しない（テキストのみ投稿）</option>';
   if (!state.records.length) {
-    sel.innerHTML = '<option value="">保存済みのテストがありません</option>';
+    sel.innerHTML = baseOption;
     return;
   }
-  sel.innerHTML = [...state.records].reverse().map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("");
+  sel.innerHTML = baseOption + [...state.records].reverse().map((r) => {
+    const x = calcSummary(r.data, r.type);
+    const pts = x.total === null ? "" : ` (${Math.round(x.total)}/${x.allMax}点)`;
+    return `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}${pts}</option>`;
+  }).join("");
+}
+
+function generateGroupCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `GRP-${code}`;
+}
+
+function normalizeGroupCode(raw) {
+  const cleaned = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!cleaned) return "";
+  if (cleaned.startsWith("GRP") && cleaned.length === 9) {
+    return `GRP-${cleaned.slice(3)}`;
+  }
+  return `GRP-${cleaned}`;
 }
 
 function copyTextFallback(text) {
@@ -3415,8 +4140,8 @@ function decodeShareCode(code) {
 
 document.getElementById("copyShareCodeBtn").addEventListener("click", () => {
   const recId = document.getElementById("shareRecordSelect").value;
-  const rec = state.records.find((r) => r.id === recId);
-  if (!rec) { showToast("共有するテスト記録を選択してください"); return; }
+  const rec = state.records.find((r) => r.id === recId) || state.records[state.records.length - 1];
+  if (!rec) { showToast("共有するテスト記録がありません"); return; }
 
   const x = calcSummary(rec.data, rec.type);
   const payload = {
@@ -3427,13 +4152,13 @@ document.getElementById("copyShareCodeBtn").addEventListener("click", () => {
     type: rec.type,
     total: x.total !== null ? Math.round(x.total) : null,
     allMax: x.allMax,
-    note: document.getElementById("shareNoteInput").value.trim(),
+    note: document.getElementById("postBodyInput").value.trim(),
     data: rec.data,
     createdAt: new Date().toISOString()
   };
 
   const code = encodeShareCode(payload);
-  if (copyTextFallback(code)) showToast("共有コードをコピーしました");
+  if (copyTextFallback(code)) showToast(`「${rec.name}」の共有コードをコピーしました`);
   else showToast("コピーに失敗しました");
 });
 
@@ -3448,60 +4173,352 @@ document.getElementById("loadShareCodeBtn").addEventListener("click", () => {
   }
 });
 
-document.getElementById("publishShareBtn").addEventListener("click", async () => {
+async function loadGroupsAndBoard() {
+  await loadMyGroups();
+  renderGroupChannels();
+  updateBoardHeaderUI();
+  await loadBoardPosts();
+}
+
+async function loadMyGroups() {
+  if (!isFirebaseReady || !currentUser) {
+    myGroups = [];
+    activeBoardGroupId = null;
+    return;
+  }
+  try {
+    const snap = await getDocs(collection(fbDb, "groups"));
+    const joined = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const members = Array.isArray(d.memberUids) ? d.memberUids : [];
+      if (members.includes(currentUser.uid) || d.ownerUid === currentUser.uid) {
+        joined.push({ id: docSnap.id, ...d });
+      }
+    });
+    joined.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    myGroups = joined;
+    if (activeBoardGroupId && !myGroups.some((g) => g.id === activeBoardGroupId)) {
+      activeBoardGroupId = null;
+    }
+  } catch (err) {
+    if (err.code === "permission-denied") {
+      console.warn("Firestoreルール未更新のためグループ読み込みをスキップしました。");
+    } else {
+      console.error("グループ取得エラー:", err);
+    }
+  }
+}
+
+function renderGroupChannels() {
+  const listEl = document.getElementById("boardChannelList");
+  const globalActive = activeBoardGroupId === null ? "active" : "";
+  const globalHtml = `
+    <button class="channel-item ${globalActive}" type="button" data-group-id="">
+      <div class="channel-item-meta">
+        <strong>🌐 全体掲示板（みんな）</strong>
+        <small>すべてのユーザーが閲覧・投稿可能</small>
+      </div>
+    </button>
+  `;
+
+  const groupsHtml = myGroups.map((g) => {
+    const isActive = activeBoardGroupId === g.id ? "active" : "";
+    const memberCount = Array.isArray(g.memberUids) ? g.memberUids.length : 1;
+    return `
+      <button class="channel-item ${isActive}" type="button" data-group-id="${escapeHtml(g.id)}">
+        <div class="channel-item-meta">
+          <strong>📁 ${escapeHtml(g.name)}</strong>
+          <small>${memberCount}人 · ${escapeHtml(g.code || "")}</small>
+        </div>
+      </button>
+    `;
+  }).join("");
+
+  listEl.innerHTML = globalHtml + groupsHtml;
+
+  listEl.querySelectorAll(".channel-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const gid = btn.dataset.groupId || null;
+      activeBoardGroupId = gid;
+      renderGroupChannels();
+      updateBoardHeaderUI();
+      loadBoardPosts();
+    });
+  });
+}
+
+function updateBoardHeaderUI() {
+  const titleEl = document.getElementById("activeBoardTitle");
+  const descEl = document.getElementById("activeBoardDesc");
+  const actionsEl = document.getElementById("activeBoardActions");
+  const composerHeading = document.getElementById("postComposerHeading");
+
+  if (!activeBoardGroupId) {
+    titleEl.textContent = "🌐 全体掲示板（みんな）";
+    descEl.textContent = "全体の学習記録・質問・雑談スレッド";
+    composerHeading.textContent = "全体掲示板に投稿する";
+    actionsEl.innerHTML = `<button class="btn small" id="refreshFeedBtn" type="button">更新</button>`;
+    document.getElementById("refreshFeedBtn").addEventListener("click", loadGroupsAndBoard);
+    return;
+  }
+
+  const grp = myGroups.find((g) => g.id === activeBoardGroupId);
+  if (!grp) return;
+  const isOwner = currentUser && grp.ownerUid === currentUser.uid;
+  const memberCount = Array.isArray(grp.memberUids) ? grp.memberUids.length : 1;
+
+  titleEl.textContent = `📁 ${grp.name}`;
+  descEl.textContent = `${grp.description ? grp.description + " · " : ""}メンバー ${memberCount}人`;
+  composerHeading.textContent = `「${grp.name}」の掲示板に投稿する`;
+
+  actionsEl.innerHTML = `
+    <span class="group-code-badge" title="グループ招待コード">${escapeHtml(grp.code || "")}</span>
+    <button class="btn small" id="copyGroupInviteBtn" type="button">コードをコピー</button>
+    <button class="btn small" id="refreshFeedBtn" type="button">更新</button>
+    <button class="btn ghost danger small" id="leaveOrDeleteGroupBtn" type="button">${isOwner ? "グループ削除" : "脱退"}</button>
+  `;
+
+  document.getElementById("copyGroupInviteBtn").addEventListener("click", () => {
+    if (copyTextFallback(grp.code || "")) {
+      showToast(`招待コード「${grp.code}」をコピーしました`);
+    } else {
+      showToast("コピーに失敗しました");
+    }
+  });
+  document.getElementById("refreshFeedBtn").addEventListener("click", loadGroupsAndBoard);
+  document.getElementById("leaveOrDeleteGroupBtn").addEventListener("click", () => handleLeaveOrDeleteGroup(grp));
+}
+
+document.getElementById("createGroupBtn").addEventListener("click", async () => {
   if (!isFirebaseReady) { showToast("Firebaseが利用できません"); return; }
   if (!currentUser) {
     openAuthModal();
-    showToast("公開するにはログインしてください");
+    showToast("グループを作成するにはログインしてください");
     return;
   }
-  const recId = document.getElementById("shareRecordSelect").value;
-  const rec = state.records.find((r) => r.id === recId);
-  if (!rec) { showToast("公開するテスト記録を選択してください"); return; }
 
-  const x = calcSummary(rec.data, rec.type);
-  const btn = document.getElementById("publishShareBtn");
+  const name = document.getElementById("newGroupNameInput").value.trim();
+  const description = document.getElementById("newGroupDescInput").value.trim();
+  if (!name) {
+    showToast("グループ名を入力してください");
+    return;
+  }
+
+  const btn = document.getElementById("createGroupBtn");
   btn.disabled = true;
+  const code = generateGroupCode();
 
   try {
-    await addDoc(collection(fbDb, "shared_records"), {
-      authorUid: currentUser.uid,
-      authorName: currentUser.displayName,
-      authorHandle: currentUser.handle,
-      recordName: rec.name,
-      year: rec.year,
-      type: rec.type,
-      total: x.total !== null ? Math.round(x.total) : null,
-      allMax: x.allMax,
-      note: document.getElementById("shareNoteInput").value.trim(),
-      data: rec.data,
+    const docRef = await addDoc(collection(fbDb, "groups"), {
+      name,
+      description,
+      code,
+      ownerUid: currentUser.uid,
+      ownerName: currentUser.displayName,
+      memberUids: [currentUser.uid],
       createdAt: new Date().toISOString()
     });
-    document.getElementById("shareNoteInput").value = "";
-    showToast("みんなのフィードに公開しました");
-    await loadPublicFeed();
+    document.getElementById("newGroupNameInput").value = "";
+    document.getElementById("newGroupDescInput").value = "";
+    activeBoardGroupId = docRef.id;
+    showToast(`グループを作成しました（コード: ${code}）`);
+    await loadGroupsAndBoard();
   } catch (err) {
-    console.error("公開エラー:", err);
+    console.error("グループ作成エラー:", err);
     if (err.code === "permission-denied") {
-      showToast("Firestoreのルール設定が必要です（画面下の案内を確認）");
-      renderPermissionHelp();
+      if (isAdminUser()) {
+        renderPermissionHelp();
+        showToast("Firestoreのルール設定が必要です");
+      } else {
+        showToast("現在グループを作成できません");
+      }
     } else {
-      showToast(`公開に失敗しました: ${err.message}`);
+      showToast(`グループ作成に失敗しました: ${err.message}`);
     }
   } finally {
     btn.disabled = false;
   }
 });
 
-function renderPermissionHelp() {
-  document.getElementById("publicFeedList").innerHTML = `
-    <div class="card">
-      <strong style="display:block;margin-bottom:6px;color:var(--bad);">Firestore の権限設定が必要です</strong>
-      <p class="note" style="margin-top:0;">Firebaseコンソールの「Firestore Database」＞「ルール」に以下を設定して公開してください。</p>
+document.getElementById("joinGroupBtn").addEventListener("click", async () => {
+  if (!isFirebaseReady) { showToast("Firebaseが利用できません"); return; }
+  if (!currentUser) {
+    openAuthModal();
+    showToast("グループに参加するにはログインしてください");
+    return;
+  }
+
+  const normalized = normalizeGroupCode(document.getElementById("joinGroupCodeInput").value);
+  if (!normalized || normalized.length < 7) {
+    showToast("グループ招待コード（例：GRP-A1B2C3）を入力してください");
+    return;
+  }
+
+  const btn = document.getElementById("joinGroupBtn");
+  btn.disabled = true;
+
+  try {
+    const snap = await getDocs(collection(fbDb, "groups"));
+    let matched = null;
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      if (normalizeGroupCode(d.code) === normalized) {
+        matched = { id: docSnap.id, ...d };
+      }
+    });
+
+    if (!matched) {
+      showToast("一致するグループが見つかりませんでした");
+      return;
+    }
+
+    const members = Array.isArray(matched.memberUids) ? matched.memberUids : [];
+    if (!members.includes(currentUser.uid)) {
+      await updateDoc(doc(fbDb, "groups", matched.id), {
+        memberUids: arrayUnion(currentUser.uid)
+      });
+    }
+
+    document.getElementById("joinGroupCodeInput").value = "";
+    activeBoardGroupId = matched.id;
+    showToast(`「${matched.name}」に参加しました`);
+    await loadGroupsAndBoard();
+  } catch (err) {
+    console.error("グループ参加エラー:", err);
+    if (err.code === "permission-denied") {
+      if (isAdminUser()) {
+        renderPermissionHelp();
+        showToast("Firestoreのルール設定が必要です");
+      } else {
+        showToast("現在グループに参加できません");
+      }
+    } else {
+      showToast(`参加に失敗しました: ${err.message}`);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function handleLeaveOrDeleteGroup(grp) {
+  if (!currentUser) return;
+  const isOwner = grp.ownerUid === currentUser.uid;
+  const ok = await showConfirm(
+    isOwner
+      ? `グループ「${grp.name}」を削除しますか？（メンバー全員から見られなくなります）`
+      : `グループ「${grp.name}」から脱退しますか？`,
+    isOwner ? "グループの削除" : "グループの脱退",
+    isOwner ? "削除する" : "脱退する"
+  );
+  if (!ok) return;
+
+  try {
+    if (isOwner) {
+      await deleteDoc(doc(fbDb, "groups", grp.id));
+      showToast("グループを削除しました");
+    } else {
+      await updateDoc(doc(fbDb, "groups", grp.id), {
+        memberUids: arrayRemove(currentUser.uid)
+      });
+      showToast("グループから脱退しました");
+    }
+    activeBoardGroupId = null;
+    await loadGroupsAndBoard();
+  } catch (err) {
+    showToast("操作に失敗しました");
+  }
+}
+
+document.getElementById("publishShareBtn").addEventListener("click", async () => {
+  if (!isFirebaseReady) { showToast("Firebaseが利用できません"); return; }
+  if (!currentUser) {
+    openAuthModal();
+    showToast("投稿するにはログインしてください");
+    return;
+  }
+
+  const title = document.getElementById("postTitleInput").value.trim();
+  const body = document.getElementById("postBodyInput").value.trim();
+  const recId = document.getElementById("shareRecordSelect").value;
+  const rec = recId ? state.records.find((r) => r.id === recId) : null;
+
+  if (!title && !body && !rec) {
+    showToast("タイトル・本文・テスト添付のいずれかを入力してください");
+    return;
+  }
+
+  let attachedRecord = null;
+  if (rec) {
+    const x = calcSummary(rec.data, rec.type);
+    attachedRecord = {
+      recordName: rec.name,
+      year: rec.year,
+      type: rec.type,
+      total: x.total !== null ? Math.round(x.total) : null,
+      allMax: x.allMax,
+      data: rec.data
+    };
+  }
+
+  const btn = document.getElementById("publishShareBtn");
+  btn.disabled = true;
+
+  try {
+    await addDoc(collection(fbDb, "board_posts"), {
+      groupId: activeBoardGroupId || null,
+      authorUid: currentUser.uid,
+      authorName: currentUser.displayName,
+      authorHandle: currentUser.handle,
+      title,
+      body,
+      attachedRecord,
+      likes: [],
+      comments: [],
+      createdAt: new Date().toISOString()
+    });
+    document.getElementById("postTitleInput").value = "";
+    document.getElementById("postBodyInput").value = "";
+    document.getElementById("shareRecordSelect").value = "";
+    showToast("掲示板に投稿しました");
+    await loadBoardPosts();
+  } catch (err) {
+    if (err.code === "permission-denied") {
+      console.warn("Firestoreのルール更新が必要です（board_posts）");
+      if (isAdminUser()) {
+        showToast("Firestoreのルール設定が必要です（画面下の案内を確認）");
+        renderPermissionHelp(false);
+      } else {
+        showToast("現在掲示板に投稿できません");
+      }
+    } else {
+      console.error("投稿エラー:", err);
+      showToast(`投稿に失敗しました: ${err.message}`);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function buildPermissionHelpHtml() {
+  if (!isAdminUser()) {
+    return `
+      <div class="card">
+        <div class="empty" style="padding:18px 12px;">現在、掲示板の一部機能が利用できません。しばらくしてから再度お試しください。</div>
+      </div>
+    `;
+  }
+  return `
+    <div class="card" style="border-color:rgba(225,29,72,0.35);">
+      <strong style="display:block;margin-bottom:6px;color:var(--bad);">Firestore のセキュリティルール更新が必要です</strong>
+      <p class="note" style="margin-top:0;">掲示板（<code>board_posts</code>）とグループ（<code>groups</code>）を有効にするため、Firebaseコンソールの「Firestore Database」＞「ルール」に以下を貼り付けて「公開」を押してください。</p>
       <pre style="overflow:auto;padding:12px;border-radius:10px;background:var(--bg-subtle);font-size:11.5px;margin:10px 0;">${escapeHtml(FIRESTORE_RULES_SNIPPET)}</pre>
-      <button class="btn small" id="copyRulesBtn">ルールをコピー</button>
+      <button class="btn small primary" id="copyRulesBtn" type="button">新しいルールをコピー</button>
     </div>
   `;
+}
+
+function bindCopyRulesBtn() {
   const btn = document.getElementById("copyRulesBtn");
   if (btn) {
     btn.addEventListener("click", () => {
@@ -3510,83 +4527,287 @@ function renderPermissionHelp() {
   }
 }
 
-async function loadPublicFeed() {
+function renderPermissionHelp(append = false) {
+  const listEl = document.getElementById("publicFeedList");
+  if (append) {
+    listEl.insertAdjacentHTML("afterbegin", buildPermissionHelpHtml());
+  } else {
+    listEl.innerHTML = buildPermissionHelpHtml();
+  }
+  bindCopyRulesBtn();
+}
+
+async function loadBoardPosts() {
   const listEl = document.getElementById("publicFeedList");
   if (!isFirebaseReady) {
-    listEl.innerHTML = '<div class="empty">Firebaseが未接続のためフィードを表示できません。</div>';
+    listEl.innerHTML = '<div class="empty">Firebaseが未接続のため掲示板を表示できません。</div>';
     return;
   }
   listEl.innerHTML = '<div class="empty">読み込み中...</div>';
+  let needsRuleBanner = false;
+
   try {
-    const snap = await getDocs(collection(fbDb, "shared_records"));
     const items = [];
-    snap.forEach((docSnap) => {
-      items.push({ id: docSnap.id, ...docSnap.data() });
-    });
+    try {
+      const postSnap = await getDocs(collection(fbDb, "board_posts"));
+      postSnap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const postGroupId = d.groupId || null;
+        if (postGroupId === activeBoardGroupId) {
+          items.push({ id: docSnap.id, source: "board_posts", ...d });
+        }
+      });
+    } catch (postErr) {
+      if (postErr.code === "permission-denied") {
+        needsRuleBanner = true;
+        console.warn("board_posts の読み取り権限が未設定です。");
+      } else {
+        throw postErr;
+      }
+    }
+
+    // 全体掲示板では過去の shared_records 投稿も統合表示する
+    if (activeBoardGroupId === null) {
+      try {
+        const legacySnap = await getDocs(collection(fbDb, "shared_records"));
+        legacySnap.forEach((docSnap) => {
+          const d = docSnap.data();
+          items.push({
+            id: docSnap.id,
+            source: "shared_records",
+            groupId: null,
+            authorUid: d.authorUid,
+            authorName: d.authorName,
+            authorHandle: d.authorHandle,
+            title: d.recordName || "テスト記録",
+            body: d.note || "",
+            attachedRecord: {
+              recordName: d.recordName,
+              year: d.year,
+              type: d.type,
+              total: d.total,
+              allMax: d.allMax,
+              data: d.data
+            },
+            likes: Array.isArray(d.likes) ? d.likes : [],
+            comments: Array.isArray(d.comments) ? d.comments : [],
+            createdAt: d.createdAt
+          });
+        });
+      } catch (legacyErr) {
+        if (legacyErr.code === "permission-denied") {
+          needsRuleBanner = true;
+        }
+      }
+    }
+
     items.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 
     if (!items.length) {
-      listEl.innerHTML = '<div class="empty">まだ公開された記録はありません。最初の記録を公開してみましょう！</div>';
+      if (needsRuleBanner && isAdminUser()) {
+        renderPermissionHelp(false);
+      } else if (needsRuleBanner) {
+        listEl.innerHTML = '<div class="empty">現在、掲示板を読み込めません。</div>';
+      } else {
+        listEl.innerHTML = '<div class="empty">まだ投稿はありません。最初のスレッドを投稿してみましょう！</div>';
+      }
       return;
     }
 
-    listEl.innerHTML = items.map((item, idx) => {
+    const showAdminBanner = needsRuleBanner && isAdminUser();
+    listEl.innerHTML = (showAdminBanner ? buildPermissionHelpHtml() : "") + items.map((item, idx) => {
       const isMine = currentUser && item.authorUid === currentUser.uid;
-      const dt = item.createdAt ? new Date(item.createdAt).toLocaleDateString("ja-JP") : "";
+      const dt = item.createdAt
+        ? new Date(item.createdAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })
+        : "";
+      const likes = Array.isArray(item.likes) ? item.likes : [];
+      const isLiked = currentUser && likes.includes(currentUser.uid);
+      const comments = Array.isArray(item.comments) ? item.comments : [];
+      const att = item.attachedRecord;
+
+      const attachHtml = att ? `
+        <div class="post-attach" data-open-attach="${idx}">
+          <div>
+            <strong style="font-size:13px;display:block;">📊 ${escapeHtml(att.recordName || "テスト記録")}</strong>
+            <small class="muted">${att.year || ""}年度 · ${escapeHtml(att.type || "")}テスト（クリックで教科別スコアを表示）</small>
+          </div>
+          <span class="pill">${att.total !== null && att.total !== undefined ? `${att.total} / ${att.allMax || 1000}点` : "—"}</span>
+        </div>
+      ` : "";
+
+      const commentsHtml = comments.map((c) => {
+        const canDelComment = currentUser && c.authorUid === currentUser.uid;
+        return `
+          <div class="comment-item">
+            <div class="comment-item-head">
+              <span><strong>${escapeHtml(c.authorName || "ユーザー")}</strong> <span class="muted">${escapeHtml(c.authorHandle || "")}</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span class="muted">${c.createdAt ? new Date(c.createdAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                ${canDelComment ? `<button type="button" class="btn ghost danger small" style="padding:1px 6px;font-size:11px;" data-del-comment="${idx}:${escapeHtml(c.id)}">削除</button>` : ""}
+              </span>
+            </div>
+            <div style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(c.text || "")}</div>
+          </div>
+        `;
+      }).join("");
+
       return `
-        <div class="feed-card" data-feed-idx="${idx}">
+        <div class="feed-card">
           <div class="feed-head">
             <div class="feed-author">
-              <div class="user-avatar" style="width:30px;height:30px;font-size:12px;">${escapeHtml((item.authorName || "U").slice(0, 1).toUpperCase())}</div>
+              <div class="user-avatar" style="width:32px;height:32px;font-size:12.5px;">${escapeHtml((item.authorName || "U").slice(0, 1).toUpperCase())}</div>
               <div>
                 <strong>${escapeHtml(item.authorName || "ユーザー")}</strong>
                 <span>${escapeHtml(item.authorHandle || "")} · ${dt}</span>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="pill">${item.total !== null && item.total !== undefined ? `${item.total} / ${item.allMax || 1000}点` : "—"}</span>
-              ${isMine ? `<button class="btn ghost danger small" data-del-feed="${escapeHtml(item.id)}">削除</button>` : ""}
-            </div>
+            ${isMine ? `<button class="btn ghost danger small" data-del-post="${idx}">削除</button>` : ""}
           </div>
-          <div style="font-weight:700;font-size:14px;">${escapeHtml(item.recordName || "テスト記録")}</div>
-          ${item.note ? `<p class="note" style="margin-top:4px;">${escapeHtml(item.note)}</p>` : ""}
+          ${item.title ? `<h3 class="post-title">${escapeHtml(item.title)}</h3>` : ""}
+          ${item.body ? `<p class="post-body">${escapeHtml(item.body)}</p>` : ""}
+          ${attachHtml}
+          <div class="post-actions">
+            <button type="button" class="like-btn ${isLiked ? "liked" : ""}" data-like-post="${idx}">
+              <span>👍</span>
+              <span>${likes.length}</span>
+            </button>
+            <span class="muted" style="font-size:12px;">💬 返信 ${comments.length}件</span>
+          </div>
+          ${item.source === "board_posts" ? `
+            <div class="comment-section">
+              ${commentsHtml}
+              <form class="comment-form" data-comment-form="${idx}">
+                <input type="text" placeholder="返信コメントを書き込む..." required>
+                <button type="submit" class="btn small">返信</button>
+              </form>
+            </div>
+          ` : ""}
         </div>
       `;
     }).join("");
 
-    listEl.querySelectorAll(".feed-card").forEach((card) => {
-      card.addEventListener("click", (e) => {
-        if (e.target.closest("[data-del-feed]")) return;
-        const item = items[Number(card.dataset.feedIdx)];
-        if (item) openSharedDetailModal(item);
+    if (showAdminBanner) bindCopyRulesBtn();
+
+    // 添付されたテスト記録の詳細を開く
+    listEl.querySelectorAll("[data-open-attach]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const item = items[Number(el.dataset.openAttach)];
+        if (!item || !item.attachedRecord) return;
+        openSharedDetailModal({
+          authorName: item.authorName,
+          authorHandle: item.authorHandle,
+          recordName: item.attachedRecord.recordName,
+          year: item.attachedRecord.year,
+          type: item.attachedRecord.type,
+          total: item.attachedRecord.total,
+          note: item.body || "",
+          data: item.attachedRecord.data
+        });
       });
     });
 
-    listEl.querySelectorAll("[data-del-feed]").forEach((btn) => {
-      btn.addEventListener("click", async (e) => {
-        e.stopPropagation();
-        const ok = await showConfirm("この公開投稿を削除しますか？", "投稿の削除", "削除する");
+    // いいねボタン
+    listEl.querySelectorAll("[data-like-post]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!currentUser) {
+          openAuthModal();
+          showToast("いいねするにはログインしてください");
+          return;
+        }
+        const item = items[Number(btn.dataset.likePost)];
+        if (!item) return;
+        const likes = Array.isArray(item.likes) ? item.likes : [];
+        const alreadyLiked = likes.includes(currentUser.uid);
+        try {
+          await updateDoc(doc(fbDb, item.source, item.id), {
+            likes: alreadyLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+          });
+          await loadBoardPosts();
+        } catch (err) {
+          showToast("いいねの更新に失敗しました");
+        }
+      });
+    });
+
+    // 返信コメント送信
+    listEl.querySelectorAll("[data-comment-form]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentUser) {
+          openAuthModal();
+          showToast("返信するにはログインしてください");
+          return;
+        }
+        const item = items[Number(form.dataset.commentForm)];
+        const input = form.querySelector("input");
+        const text = input.value.trim();
+        if (!item || !text) return;
+
+        const newComment = {
+          id: `cmt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          authorUid: currentUser.uid,
+          authorName: currentUser.displayName,
+          authorHandle: currentUser.handle,
+          text,
+          createdAt: new Date().toISOString()
+        };
+
+        try {
+          await updateDoc(doc(fbDb, "board_posts", item.id), {
+            comments: arrayUnion(newComment)
+          });
+          input.value = "";
+          await loadBoardPosts();
+        } catch (err) {
+          showToast("返信の送信に失敗しました");
+        }
+      });
+    });
+
+    // 返信コメント削除
+    listEl.querySelectorAll("[data-del-comment]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const [idxStr, cmtId] = btn.dataset.delComment.split(":");
+        const item = items[Number(idxStr)];
+        if (!item || !Array.isArray(item.comments)) return;
+        const nextComments = item.comments.filter((c) => c.id !== cmtId);
+        try {
+          await updateDoc(doc(fbDb, "board_posts", item.id), {
+            comments: nextComments
+          });
+          showToast("返信を削除しました");
+          await loadBoardPosts();
+        } catch (err) {
+          showToast("返信の削除に失敗しました");
+        }
+      });
+    });
+
+    // 投稿削除
+    listEl.querySelectorAll("[data-del-post]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const item = items[Number(btn.dataset.delPost)];
+        if (!item) return;
+        const ok = await showConfirm("この投稿を削除しますか？", "投稿の削除", "削除する");
         if (!ok) return;
         try {
-          await deleteDoc(doc(fbDb, "shared_records", btn.dataset.delFeed));
+          await deleteDoc(doc(fbDb, item.source, item.id));
           showToast("投稿を削除しました");
-          loadPublicFeed();
+          await loadBoardPosts();
         } catch (err) {
           showToast("削除に失敗しました");
         }
       });
     });
   } catch (err) {
-    console.error("フィード取得エラー:", err);
     if (err.code === "permission-denied") {
-      renderPermissionHelp();
+      renderPermissionHelp(false);
     } else {
+      console.error("掲示板取得エラー:", err);
       listEl.innerHTML = `<div class="empty">読み込みエラー: ${escapeHtml(err.message)}</div>`;
     }
   }
 }
-
-document.getElementById("refreshFeedBtn").addEventListener("click", loadPublicFeed);
 
 function openSharedDetailModal(item) {
   document.getElementById("sharedDetailTitle").textContent = item.recordName || "共有されたテスト記録";
