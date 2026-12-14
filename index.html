@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8fafc">
-<title>GRADE v1.0.3 Free / テスト記録</title>
+<meta name="application-version" content="1.0.5">
+<title>GRADE v1.0.5 Free / テスト記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2660,7 +2661,7 @@ footer {
               <select id="testType">
                 <option value="中間">中間テスト（6教科・600点満点）</option>
                 <option value="期末">期末テスト（11科目・1000点満点）</option>
-                <option value="実力">実力テスト（6教科・600点満点）</option>
+                <option value="実力">実力テスト（5教科・500点満点）</option>
               </select>
             </div>
             <div class="field">
@@ -3259,13 +3260,14 @@ try {
    定数・初期設定データ
    ========================================================================== */
 const SUBJECTS = {
-  // 成績表と同じ表示順。中間・実力は、この順から実施教科だけを表示する。
+  // 中間・期末は従来の科目構成を維持。実力テストは5教科で記録する。
   中間: ["国語", "社会", "代数", "幾何", "理科", "英語"],
   期末: ["国語", "社会", "代数", "幾何", "理科", "英語", "音楽", "美術", "保体", "技術", "家庭"],
-  実力: ["国語", "社会", "代数", "幾何", "理科", "英語"]
+  実力: ["数学", "理科", "国語", "社会", "英語"]
 };
 
 const DEFAULTS = {
+  "数学": { target: 90, sd: 15, max: 100 },
   "代数": { target: 90, sd: 15, max: 100 },
   "幾何": { target: 90, sd: 15, max: 100 },
   "理科": { target: 90, sd: 15, max: 100 },
@@ -3806,7 +3808,7 @@ function updateEntryModeUI() {
   if (scheduleControls) scheduleControls.style.display = ability ? "none" : "flex";
   if (note) {
     note.textContent = ability
-      ? "実力テストモード：国語・社会・代数・幾何・理科・英語の6教科で記録・順位推定します。定期テスト日程・レーティング反映の対象外です。"
+      ? "実力テストモード：数学・理科・国語・社会・英語の5教科（500点満点）で記録・順位推定します。定期テスト日程・レーティング反映の対象外です。"
       : "点数・平均点は各科目の満点（通常100点、技術・家庭は50点）以内で入力してください。入力した内容は自動的に保存されます。未入力の科目は総合点予測に含めません。";
   }
 }
@@ -5443,8 +5445,8 @@ function boundedBetaCdf(score, mean, sd, maxScore) {
 }
 
 // 定期テストにおける教科間の相関係数マトリクス（共分散計算用）
-const CORE_SUBJECTS = new Set(["代数", "幾何", "理科", "国語", "社会", "英語"]);
-const MATH_SCIENCE = new Set(["代数", "幾何", "理科"]);
+const CORE_SUBJECTS = new Set(["数学", "代数", "幾何", "理科", "国語", "社会", "英語"]);
+const MATH_SCIENCE = new Set(["数学", "代数", "幾何", "理科"]);
 const HUMANITIES = new Set(["国語", "社会", "英語"]);
 
 function getSubjectCorrelation(s1, s2) {
