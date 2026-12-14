@@ -3166,9 +3166,11 @@ let onAuthStateChanged = null;
 let getFirestore = null;
 let doc = null;
 let getDoc = null;
+let getDocFromServer = null;
 let setDoc = null;
 let addDoc = null;
 let getDocs = null;
+let getDocsFromServer = null;
 let updateDoc = null;
 let deleteDoc = null;
 let arrayUnion = null;
@@ -3283,9 +3285,11 @@ async function initializeFirebaseSdk() {
     getFirestore = firestoreSdk.getFirestore;
     doc = firestoreSdk.doc;
     getDoc = firestoreSdk.getDoc;
+    getDocFromServer = firestoreSdk.getDocFromServer;
     setDoc = firestoreSdk.setDoc;
     addDoc = firestoreSdk.addDoc;
     getDocs = firestoreSdk.getDocs;
+    getDocsFromServer = firestoreSdk.getDocsFromServer;
     updateDoc = firestoreSdk.updateDoc;
     deleteDoc = firestoreSdk.deleteDoc;
     arrayUnion = firestoreSdk.arrayUnion;
@@ -7338,9 +7342,9 @@ async function probeFirebaseConnectivity() {
   try {
     // 未ログイン時も、公開掲示板を最大1件だけ読み取ってFirebase疎通を確認する。
     if (currentUser) {
-      await getDoc(doc(fbDb, "users", currentUser.uid));
+      await getDocFromServer(doc(fbDb, "users", currentUser.uid));
     } else {
-      await getDocs(query(collection(fbDb, "board_posts"), limit(1)));
+      await getDocsFromServer(query(collection(fbDb, "board_posts"), limit(1)));
     }
     setFirebaseConnectivityIssue(true);
     return true;
