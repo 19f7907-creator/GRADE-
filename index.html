@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8fafc">
-<meta name="application-version" content="1.0.5">
-<title>GRADE v1.0.5 Free / テスト記録</title>
+<meta name="application-version" content="1.0.7">
+<title>GRADE v1.0.7 Free / テスト記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2647,6 +2647,7 @@ footer {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="pill" id="autoSaveStatus" style="background:var(--bg-subtle);color:var(--muted);">自動保存オン</span>
             <span class="pill" id="entryCount">0 / 6 教科入力済み</span>
+            <button class="btn ghost danger small" id="deleteCurrentRecordBtn" type="button" style="display:none;">このテストを削除</button>
           </div>
         </div>
 
@@ -2759,6 +2760,7 @@ footer {
               <input id="actualRankInput" type="number" min="1" max="10000" placeholder="例：38">
             </div>
             <button class="btn" id="saveActualRankBtn" type="button">実順位を記録</button>
+            <button class="btn danger" id="undoActualRankBtn" type="button" style="display:none;" title="登録した実順位を取り消します">実順位を取り消す</button>
           </div>
         </div>
 
@@ -3297,7 +3299,14 @@ const VARIANCE_LEVELS = [
   { label: "かなり大きい", factor: 1.5 }
 ];
 
-const STORAGE_KEY = "grade_tracker_single_html_v1";
+// ゲストとアカウントごとにローカルデータを分離する。
+// 旧バージョンの保存キーはゲスト用として引き継ぎ、既存データを失わない。
+const GUEST_STORAGE_KEY = "grade_tracker_single_html_v1";
+const USER_STORAGE_PREFIX = "grade_tracker_single_html_v1_user_";
+let activeStorageKey = GUEST_STORAGE_KEY;
+function getUserStorageKey(uid) {
+  return `${USER_STORAGE_PREFIX}${String(uid || "").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+}
 
 // 数値欄上でのホイール誤操作を防ぐ。ホイールはページスクロールに使える。
 document.addEventListener("wheel", (event) => {
@@ -3312,7 +3321,7 @@ function cloneObj(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-function loadState() {
+function loadState(storageKey = activeStorageKey) {
   const fallback = {
     records: [],
     personalSchedules: [],
@@ -3326,7 +3335,7 @@ function loadState() {
     notifications: { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 }
   };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     // v1.0.0 の「家庭科」表記を v1.0.1 の成績表表記「家庭」へ安全に移行する。
@@ -3409,20 +3418,14 @@ function getAllAvailableSchedules() {
 
 function findMatchingScheduleForRecord(rec) {
   const allSchedules = getAllAvailableSchedules();
-  if (!rec || !allSchedules.length) return null;
-  if (rec.scheduleId) {
-    const exact = allSchedules.find((s) => s.id === rec.scheduleId);
-    if (exact) return exact;
-  }
-  const sameYearType = allSchedules.filter((s) => Number(s.year) === Number(rec.year) && s.type === rec.type);
-  if (!sameYearType.length) return null;
-  const byName = sameYearType.find((s) => s.title === rec.name);
-  return byName || sameYearType[0];
+  if (!rec || !rec.scheduleId) return null;
+  return allSchedules.find((s) => s.id === rec.scheduleId) || null;
 }
 
 function getRecordScheduleInfo(rec) {
   const sched = findMatchingScheduleForRecord(rec);
-  const examDate = sched?.date || (rec?.examDate && /^\d{4}-\d{2}-\d{2}$/.test(rec.examDate) ? rec.examDate : null);
+  // 全体カレンダーの日程IDが実際に一致する記録だけを対象にする。
+  const examDate = sched?.date || null;
   if (!examDate) {
     return {
       schedule: null,
@@ -3584,8 +3587,8 @@ function computeRatingTimeline() {
   });
 
   ordered.forEach(({ rec, schedInfo }) => {
-    // 実力テストは定期テスト用レーティングには混ぜず、単独の順位分析として扱う。
-    if (isAbilityTest(rec.type)) return;
+    // 実力テスト、および全体カレンダーの日程に明示的に紐づいていない記録は対象外。
+    if (isAbilityTest(rec.type) || !schedInfo.schedule) return;
     const st = estimateRecordStats(rec);
     if (!st) return;
 
@@ -3872,14 +3875,19 @@ function calcSummary(data, type) {
 }
 
 function persist() {
+  let localSaved = false;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(activeStorageKey, JSON.stringify(state));
+    localSaved = true;
   } catch (e) {
     console.error("ローカル保存エラー:", e);
+    updateSyncStatusUI("端末保存エラー", "error");
+    showToast("端末への保存に失敗しました。空き容量やブラウザ設定を確認してください");
   }
   if (currentUser && !isApplyingCloud) {
-    scheduleCloudSync();
+    if (localSaved) scheduleCloudSync();
   }
+  return localSaved;
 }
 
 function updateSyncStatusUI(text, status = "idle") {
@@ -3920,7 +3928,7 @@ async function syncToCloud(forceImmediate = false) {
       theme: state.theme,
       customNameColor: state.customNameColor,
       avatarDataUrl: state.avatarDataUrl || null,
-      tabState: state.tabState,
+      // tabState は端末ごとの状態なのでクラウドへ送らない。
       rankLearning: state.rankLearning,
       notifications: state.notifications,
       rating: rt.current,
@@ -3995,13 +4003,13 @@ function applyCloudSnapshotData(data, mergeWithLocal = false) {
       theme: nextTheme,
       customNameColor: nextCustomColor,
       avatarDataUrl: nextAvatar
-      ,tabState: data.tabState && typeof data.tabState === "object" ? data.tabState : state.tabState
+      ,tabState: state.tabState
       ,rankLearning: data.rankLearning && Array.isArray(data.rankLearning.samples) ? data.rankLearning : state.rankLearning
       ,notifications: data.notifications && typeof data.notifications === "object" ? data.notifications : state.notifications
     };
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
     } catch (e) {
       console.error("ローカル保存エラー:", e);
     }
@@ -4070,6 +4078,18 @@ function stopCloudSync() {
   clearTimeout(cloudSaveTimer);
   updateSyncStatusUI("ローカル保存のみ", "idle");
 }
+
+window.addEventListener("online", () => {
+  if (currentUser && isFirebaseReady) {
+    updateSyncStatusUI("再接続・同期中...", "syncing");
+    initCloudSyncForUser(currentUser.uid);
+  } else {
+    updateSyncStatusUI("端末内に保存", "synced");
+  }
+});
+window.addEventListener("offline", () => {
+  updateSyncStatusUI(currentUser ? "オフライン・端末に保存" : "端末内に保存", "idle");
+});
 
 document.getElementById("forceCloudSyncBtn").addEventListener("click", async () => {
   if (!currentUser) {
@@ -4370,6 +4390,8 @@ function openNewRecordTab() {
   activeTabId = "__new__";
   saveTabState();
   editingId = null;
+  const deleteBtn = document.getElementById("deleteCurrentRecordBtn");
+  if (deleteBtn) deleteBtn.style.display = "none";
   document.getElementById("year").value = new Date().getFullYear();
   document.getElementById("testType").value = "中間";
   document.getElementById("recordName").value = "";
@@ -4395,6 +4417,9 @@ function openRecordInTab(recordId, targetSubtab = "overview") {
 function selectTab(tabId) {
   if (tabId === "__new__") {
     activeTabId = "__new__";
+    editingId = null;
+    const deleteBtn = document.getElementById("deleteCurrentRecordBtn");
+    if (deleteBtn) deleteBtn.style.display = "none";
     renderTabs();
     switchTestSubtab("entry");
     return;
@@ -4429,6 +4454,9 @@ function closeTab(tabId) {
 }
 
 document.getElementById("homeTabBtn").addEventListener("click", selectHomeTab);
+document.getElementById("deleteCurrentRecordBtn")?.addEventListener("click", () => {
+  if (editingId) deleteRecordById(editingId);
+});
 
 /* ==========================================================================
    "+" ポップオーバーメニュー
@@ -4506,6 +4534,8 @@ document.addEventListener("click", (e) => {
    ========================================================================== */
 function loadRecordIntoDraft(rec) {
   editingId = rec.id;
+  const deleteBtn = document.getElementById("deleteCurrentRecordBtn");
+  if (deleteBtn) deleteBtn.style.display = "inline-flex";
   document.getElementById("year").value = rec.year;
   document.getElementById("testType").value = rec.type;
   document.getElementById("recordName").value = rec.name;
@@ -4572,7 +4602,7 @@ function updateEntryReflectInfoUI() {
   if (!infoEl || !sel) return;
   const sched = getAllAvailableSchedules().find((s) => s.id === sel.value);
   if (!sched) {
-    infoEl.innerHTML = `個人・グループカレンダーの試験日程を選ぶと、実施日から<b>3週間後</b>にレートへ反映されます（未選択の場合は反映待ち）。`;
+    infoEl.innerHTML = `全体カレンダーのテスト日程に紐づけると、実施日から<b>3週間後</b>にレートへ反映されます。`;
     return;
   }
   const reflectDate = addDaysToYmd(sched.date, RATING_DELAY_DAYS);
@@ -4899,6 +4929,7 @@ function renderHome() {
 
   // 成績の推移（シャープなSVG折れ線グラフ）
   const series = state.records
+    .filter((r) => !!getRecordScheduleInfo(r).schedule)
     .map((r) => ({ r, x: calcSummary(r.data, r.type) }))
     .filter((item) => item.x.avg !== null);
 
@@ -5266,6 +5297,20 @@ function renderOverview() {
 /* ==========================================================================
    記録一覧 (History)
    ========================================================================== */
+async function deleteRecordById(id) {
+  const rec = state.records.find((r) => r.id === id);
+  if (!rec) return;
+  const ok = await showConfirm(`「${rec.name}」を削除しますか？この操作は元に戻せません。`, "テスト記録の削除", "削除する");
+  if (!ok) return;
+  clearTimeout(autoSaveTimer);
+  state.records = state.records.filter((r) => r.id !== id);
+  if (editingId === id) editingId = null;
+  persist();
+  if (openTabIds.includes(id)) closeTab(id);
+  renderAll();
+  showToast("テスト記録を削除しました");
+}
+
 function renderHistory() {
   const el = document.getElementById("historyList");
   if (!state.records.length) {
@@ -5338,6 +5383,8 @@ function renderRankSelect() {
   if (prev && state.records.some((r) => r.id === prev)) sel.value = prev;
   const rec = state.records.find((r) => r.id === sel.value);
   document.getElementById("actualRankInput").value = rec?.actualRank || "";
+  const undoBtn = document.getElementById("undoActualRankBtn");
+  if (undoBtn) undoBtn.style.display = rec?.actualRank ? "inline-flex" : "none";
   document.getElementById("studentCount").value = state.studentCount || 240;
 }
 
@@ -5580,6 +5627,8 @@ function calculateRank() {
 
   window.lastRankEstimation = { recordId: rec.id, rawRank, predictedRank: rank, studentCount: N };
   document.getElementById("actualRankInput").value = rec.actualRank || "";
+  const undoRankBtn = document.getElementById("undoActualRankBtn");
+  if (undoRankBtn) undoRankBtn.style.display = rec.actualRank ? "inline-flex" : "none";
   const learned = getRankLearningOffset();
   document.getElementById("rankExplanation").innerHTML = `
     分析対象合計（入力済み${filled.length}/${ss.length}科目）：<b>${Math.round(activeScoreSum)}点</b> / ${activeMaxSum}点<br>
@@ -5663,6 +5712,26 @@ document.getElementById("saveActualRankBtn").addEventListener("click", () => {
   scheduleCloudSync();
   calculateRank();
   showToast("実順位を記録し、次回以降の順位予測に反映しました");
+});
+
+document.getElementById("undoActualRankBtn").addEventListener("click", () => {
+  const selectedId = document.getElementById("rankRecord").value;
+  const rec = state.records.find((r) => r.id === selectedId);
+  if (!rec || rec.actualRank === undefined || rec.actualRank === null || rec.actualRank === "") {
+    showToast("取り消す実順位がありません");
+    return;
+  }
+  if (!confirm(`${rec.name} の実順位（${rec.actualRank}位）を取り消しますか？
+順位予測の学習データからも削除されます。`)) return;
+  delete rec.actualRank;
+  rec.updated = new Date().toISOString();
+  state.rankLearning.samples = (state.rankLearning.samples || []).filter((sample) => sample.recordId !== rec.id);
+  persist();
+  document.getElementById("actualRankInput").value = "";
+  document.getElementById("undoActualRankBtn").style.display = "none";
+  window.lastRankEstimation = null;
+  calculateRank();
+  showToast("実順位を取り消しました");
 });
 
 document.getElementById("rankRecord").addEventListener("change", renderRankSelect);
@@ -6520,6 +6589,15 @@ document.getElementById("authLogoutBtn").addEventListener("click", async () => {
 if (isFirebaseReady) {
   onAuthStateChanged(fbAuth, async (user) => {
     if (user) {
+      // 認証ユーザー専用のローカルキャッシュへ切り替える。ゲストデータは混ぜない。
+      const nextStorageKey = getUserStorageKey(user.uid);
+      if (activeStorageKey !== nextStorageKey) {
+        activeStorageKey = nextStorageKey;
+        state = loadState(activeStorageKey);
+        applyTheme(state.theme, false);
+        restoreTabState();
+        renderAll();
+      }
       let handle = user.email ? "@" + user.email.split("@")[0] : "@user";
       let displayName = user.displayName || handle;
       try {
@@ -6542,6 +6620,13 @@ if (isFirebaseReady) {
       }
     } else {
       currentUser = null;
+      if (activeStorageKey !== GUEST_STORAGE_KEY) {
+        activeStorageKey = GUEST_STORAGE_KEY;
+        state = loadState(GUEST_STORAGE_KEY);
+        applyTheme(state.theme, false);
+        restoreTabState();
+        renderAll();
+      }
       myGroups = [];
       activeBoardGroupId = null;
       stopCloudSync();
@@ -7621,7 +7706,21 @@ function openScheduleAverageModal(schedule) {
     ? "知っている教科だけ平均点を入力して共有できます。保存済みの値は、同じカレンダー日程を選んだテスト記録の空欄へ自動入力されます。"
     : "共有済みの科目平均を確認できます。入力・共有するにはログインしてください。";
   const subjects = getSubjects(schedule.type || "中間");
+  const contributors = new Map();
+  subjectsForContributors: {
+    const allReports = Object.values(schedule?.averageReports || schedule?.subjectAverageReports || {});
+    allReports.forEach((byUser) => {
+      if (!byUser || typeof byUser !== "object") return;
+      Object.values(byUser).forEach((report) => {
+        if (report?.authorUid) contributors.set(report.authorUid, report.authorName || "ユーザー");
+      });
+    });
+  }
+  const contributorHtml = contributors.size
+    ? [...contributors.values()].map((name) => `<span class="pill" style="margin:3px;">${escapeHtml(name)}</span>`).join("")
+    : '<span class="muted">共有者情報はまだありません。</span>';
   body.innerHTML = `
+    <div style="margin-bottom:14px;"><strong>この日程で平均点を共有した人（記録の紐づけとは別）</strong><div style="margin-top:7px;">${contributorHtml}</div></div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>教科</th><th>共有平均（中央値）</th><th>報告</th></tr></thead>
@@ -7722,7 +7821,7 @@ function renderCalendarView() {
       const dayReflects = scopedSchedules.filter((s) => addDaysToYmd(s.date, RATING_DELAY_DAYS) === ymd);
 
       const pillsHtml = [
-        ...dayExams.map((s) => `<div class="cal-event-pill" ${((s.kind || "test") === "test") ? `data-average-schedule="${escapeHtml(s.id)}" title="クリックして科目平均を共有"` : `title="行事・予定"`}>${(s.kind || "test") === "test" ? "📝" : "📅"} ${escapeHtml(s.title)}</div>`),
+        ...dayExams.map((s) => `<div class="cal-event-pill" ${((s.kind || "test") === "test") ? `data-average-schedule="${escapeHtml(s.id)}" title="クリックして共有情報を確認"` : `title="行事・予定"`}>${(s.kind || "test") === "test" ? "📝" : "📅"} ${escapeHtml(s.title)}</div>`),
         ...dayReflects.filter((s) => (s.kind || "test") === "test").map((s) => `<div class="cal-reflect-pill" title="${escapeHtml(s.title)} レート反映">📈 ${escapeHtml(s.title)}</div>`)
       ].join("");
 
