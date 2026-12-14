@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8fafc">
-<meta name="application-version" content="1.1.1">
-<title>GRADE v1.1.1 Free / テスト記録</title>
+<meta name="application-version" content="1.1.2">
+<title>GRADE v1.1.2 Free / テスト記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -6185,7 +6185,7 @@ function makeBackupPayload() {
   return {
     backupFormat: GRADE_BACKUP_FORMAT,
     backupVersion: GRADE_BACKUP_VERSION,
-    appVersion: "1.1.1",
+    appVersion: "1.1.2",
     exportedAt: new Date().toISOString(),
     data: cloneObj(state)
   };
@@ -6972,13 +6972,28 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
       currentUser = { uid: cred.user.uid, displayName, handle };
       showToast("アカウントを作成しました");
     } else {
-      const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+      // 旧バージョンは @grade.app、新バージョンは @grade.local を使用する。
+      // 旧アカウントを優先し、見つからない場合などに新アカウントを試す。
+      let cred = null;
+      let signedInWithLegacyAccount = false;
+      try {
+        cred = await signInWithEmailAndPassword(
+          fbAuth,
+          `${handle.slice(1).toLowerCase()}@grade.app`,
+          password
+        );
+        signedInWithLegacyAccount = true;
+      } catch (legacyErr) {
+        const fallbackCodes = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"];
+        if (!fallbackCodes.includes(legacyErr?.code)) throw legacyErr;
+        cred = await signInWithEmailAndPassword(fbAuth, email, password);
+      }
       currentUser = {
         uid: cred.user.uid,
         displayName: cred.user.displayName || handle,
         handle
       };
-      showToast("ログインしました");
+      showToast(signedInWithLegacyAccount ? "以前のアカウントでログインしました" : "ログインしました");
     }
     updateAccountUI();
     closeAuthModal();
