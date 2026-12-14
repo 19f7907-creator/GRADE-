@@ -2563,6 +2563,7 @@ footer {
                 <button class="btn small" id="calPrevMonthBtn" type="button">◀ 前月</button>
                 <button class="btn small" id="calTodayBtn" type="button">今月</button>
                 <button class="btn small" id="calNextMonthBtn" type="button">次月 ▶</button>
+                <button class="btn primary small" id="openScheduleModalBtn" type="button">＋ 予定を追加</button>
               </div>
               <div class="cal-month-title" id="calMonthTitle">2026年 12月</div>
               <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);">
@@ -2573,28 +2574,38 @@ footer {
             <div class="cal-grid" id="calGrid"></div>
           </div>
 
-          <!-- 日程の登録 / リクエスト送信フォーム -->
-          <div class="card" style="margin-bottom:16px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <h3 id="scheduleFormHeading" style="margin:0;font-size:14.5px;font-weight:800;">定期テスト日程を登録・リクエスト</h3>
-              <button class="btn ghost small" id="cancelEditScheduleBtn" type="button" style="display:none;">編集をキャンセル</button>
-            </div>
-            <p class="note" id="scheduleFormNote" style="margin-top:0;margin-bottom:12px;">カレンダーの日付をクリックすると実施日が自動入力されます。</p>
-            <form id="scheduleForm">
+          <!-- 日程の登録 / リクエスト送信モーダル -->
+          <div class="modal-backdrop" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="scheduleFormHeading">
+            <div class="modal modal-lg">
+              <div class="modal-head">
+                <div>
+                  <h3 id="scheduleFormHeading">予定を追加</h3>
+                  <p class="note" id="scheduleFormNote" style="margin:4px 0 0;">日付・種類・内容を設定してください。</p>
+                </div>
+                <button class="modal-close" id="closeScheduleModalBtn" type="button" aria-label="閉じる">×</button>
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin:-6px 0 12px;">
+                <button class="btn ghost small" id="cancelEditScheduleBtn" type="button" style="display:none;">編集をキャンセル</button>
+              </div>
+              <form id="scheduleForm">
               <div class="controls" style="margin-bottom:10px;">
                 <div class="field">
-                  <label for="schedDateInput">定期テスト実施日</label>
+                  <label for="schedDateInput">日付</label>
                   <input id="schedDateInput" type="date" required>
                 </div>
                 <div class="field">
                   <label for="schedYearInput">年度</label>
                   <input id="schedYearInput" type="number" min="2000" max="2100" required>
                 </div>
-                <div class="field">
-                  <label for="schedKindInput">登録種別</label>
-                  <select id="schedKindInput">
+                <div class="field" style="flex:1 1 190px;">
+                  <label>種類</label>
+                  <div class="modal-tabs" id="scheduleKindButtons" style="margin:0;">
+                    <button class="modal-tab active" type="button" data-schedule-kind="test">📝 テスト</button>
+                    <button class="modal-tab" type="button" data-schedule-kind="event">📅 予定</button>
+                  </div>
+                  <select id="schedKindInput" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
                     <option value="test">テスト</option>
-                    <option value="event">行事・予定</option>
+                    <option value="event">予定</option>
                   </select>
                 </div>
                 <div class="field" id="schedTestTypeField">
@@ -2607,7 +2618,7 @@ footer {
               </div>
               <div class="controls" style="margin-bottom:12px;">
                 <div class="field" style="flex:2 1 220px;">
-                  <label for="schedTitleInput">テスト名</label>
+                  <label for="schedTitleInput">タイトル</label>
                   <input id="schedTitleInput" placeholder="例：2026年度 2学期期末テスト" required>
                 </div>
                 <div class="field" style="flex:1 1 180px;">
@@ -2620,6 +2631,7 @@ footer {
                 <button class="btn primary" id="scheduleSubmitBtn" type="submit">登録リクエストを送信</button>
               </div>
             </form>
+            </div>
           </div>
 
           <!-- 登録済みの定期テスト日程一覧 -->
@@ -8125,6 +8137,15 @@ function updateSchedReflectPreview() {
   prevEl.innerHTML = `レート反映予定日：<b>${escapeHtml(reflect)}</b>（実施日から3週間後）`;
 }
 
+function openScheduleModal() {
+  document.getElementById("scheduleModal")?.classList.add("open");
+  setTimeout(() => document.getElementById("schedTitleInput")?.focus(), 0);
+}
+
+function closeScheduleModal() {
+  document.getElementById("scheduleModal")?.classList.remove("open");
+}
+
 function resetScheduleForm() {
   editingScheduleId = null;
   editingRequestTargetId = null;
@@ -8138,10 +8159,14 @@ function resetScheduleForm() {
   updateScheduleFormModeUI();
   updateScheduleKindUI();
   updateSchedReflectPreview();
+  closeScheduleModal();
 }
 
 function updateScheduleKindUI() {
   const kind = document.getElementById("schedKindInput").value;
+  document.querySelectorAll("[data-schedule-kind]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.scheduleKind === kind);
+  });
   const testField = document.getElementById("schedTestTypeField");
   if (testField) testField.style.display = kind === "test" ? "flex" : "none";
   if (kind === "event") {
@@ -8174,6 +8199,11 @@ function updateScheduleFormModeUI() {
   } else if (kindSelect) {
     kindSelect.disabled = false;
   }
+  document.querySelectorAll("[data-schedule-kind]").forEach((button) => {
+    button.disabled = !!kindSelect?.disabled && button.dataset.scheduleKind !== "event";
+    button.style.opacity = button.disabled ? "0.45" : "1";
+    button.style.cursor = button.disabled ? "not-allowed" : "pointer";
+  });
 
   if (isPersonal) {
     if (viewTitle) viewTitle.textContent = "👤 個人カレンダー";
@@ -8389,7 +8419,7 @@ function renderCalendarView() {
         document.getElementById("schedDateInput").value = ymd;
         document.getElementById("schedYearInput").value = Number(ymd.slice(0, 4));
         updateSchedReflectPreview();
-        document.getElementById("schedTitleInput").focus();
+        openScheduleModal();
       });
     });
     gridEl.querySelectorAll("[data-average-schedule]").forEach((pill) => {
@@ -8438,7 +8468,7 @@ function renderCalendarView() {
           updateScheduleFormModeUI();
           updateScheduleKindUI();
           updateSchedReflectPreview();
-          document.getElementById("schedTitleInput").focus();
+          openScheduleModal();
         });
       });
 
@@ -8585,6 +8615,22 @@ document.getElementById("calTodayBtn").addEventListener("click", () => {
 document.getElementById("refreshCalendarBtn").addEventListener("click", () => loadExamSchedulesAndRequests());
 document.getElementById("schedDateInput").addEventListener("input", updateSchedReflectPreview);
 document.getElementById("schedKindInput").addEventListener("change", updateScheduleKindUI);
+document.getElementById("openScheduleModalBtn").addEventListener("click", () => {
+  resetScheduleForm();
+  openScheduleModal();
+});
+document.getElementById("closeScheduleModalBtn").addEventListener("click", closeScheduleModal);
+document.getElementById("scheduleModal").addEventListener("click", (event) => {
+  if (event.target.id === "scheduleModal") closeScheduleModal();
+});
+document.querySelectorAll("[data-schedule-kind]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const kindSelect = document.getElementById("schedKindInput");
+    if (kindSelect.disabled) return;
+    kindSelect.value = button.dataset.scheduleKind;
+    updateScheduleKindUI();
+  });
+});
 document.getElementById("cancelEditScheduleBtn").addEventListener("click", resetScheduleForm);
 
 document.getElementById("scheduleForm").addEventListener("submit", async (e) => {
