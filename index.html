@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8fafc">
-<meta name="application-version" content="1.1.0">
-<title>GRADE v1.1.0 Free / テスト記録</title>
+<meta name="application-version" content="1.1.1">
+<title>GRADE v1.1.1 Free / テスト記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -6185,7 +6185,7 @@ function makeBackupPayload() {
   return {
     backupFormat: GRADE_BACKUP_FORMAT,
     backupVersion: GRADE_BACKUP_VERSION,
-    appVersion: "1.1.0",
+    appVersion: "1.1.1",
     exportedAt: new Date().toISOString(),
     data: cloneObj(state)
   };
@@ -7316,16 +7316,12 @@ function isFirebaseNetworkError(err) {
 // permission-denied / unauthenticated はサーバーから応答が返った証拠なので、
 // Firebase全体の通信障害とは扱わない。
 function reportFirebaseError(err, source = "firestore") {
-  if (!navigator.onLine || isFirebaseNetworkError(err)) {
-    setFirebaseConnectivityIssue(false);
-    return;
-  }
+  if (!err) return;
+  // 通信断だけでなく、権限・認証・設定エラーもFirebase関連機能の異常として扱う。
+  // Firestoreから応答があっても、必要な操作が拒否されている場合は利用者に異常を知らせる。
+  setFirebaseConnectivityIssue(false);
   const code = String(err?.code || "").toLowerCase();
-  if (code.includes("permission-denied") || code.includes("unauthenticated") ||
-      code.includes("invalid-argument") || code.includes("failed-precondition")) {
-    setFirebaseConnectivityIssue(true);
-    console.warn(`Firebaseは応答していますが、${source}でアクセス/設定エラーが発生しました:`, err);
-  }
+  console.warn(`Firebase関連エラー (${source}; ${code || "unknown"}):`, err);
 }
 
 async function probeFirebaseConnectivity() {
@@ -7350,8 +7346,7 @@ async function probeFirebaseConnectivity() {
     return true;
   } catch (err) {
     reportFirebaseError(err, "接続確認");
-    // permission-denied等でもFirestoreから応答が来ていればサービス自体には到達している。
-    if (!isFirebaseNetworkError(err) && navigator.onLine) setFirebaseConnectivityIssue(true);
+    // 権限・認証・設定エラーもアプリ機能の異常として扱い、診断用表示を有効にする。
     return false;
   } finally {
     firebaseProbeInProgress = false;
@@ -7391,7 +7386,7 @@ function renderGroupChannels() {
       ${reqBadge}
     </button>
     ${isMiniGameAvailable() ? `
-    <button class="channel-pill ${gameActive}" type="button" data-minigame-view="true" title="通信障害時にだけ表示される隠し要素">
+    <button class="channel-pill ${gameActive}" type="button" data-minigame-view="true" title="Firebase関連エラー時に表示される隠し要素">
       <span>🎮 ミニゲーム</span>
       <span class="channel-pill-count">限定表示</span>
     </button>` : ""}
