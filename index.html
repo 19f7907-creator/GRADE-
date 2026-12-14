@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f8fafc">
-<meta name="application-version" content="1.0.9">
-<title>GRADE v1.0.9 Free / テスト記録</title>
+<meta name="application-version" content="1.1.0">
+<title>GRADE v1.1.0 Free / テスト記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2852,7 +2852,7 @@ footer {
 
         <div class="card" style="margin-top:16px;">
           <h2 style="font-size:15px;margin:0;">バックアップとデータ管理</h2>
-          <p class="note">ログイン中はテスト記録と設定がクラウドに自動同期され、別の端末からも同じアカウントで続きを利用できます。</p>
+          <p class="note">ログイン中はテスト記録と設定がクラウドに自動同期されます。通信に失敗した変更は端末に保持して接続復旧後に再送します。バックアップには成績・設定・順位学習・通知・画面状態が含まれ、復元すると現在の端末データを置き換えます。</p>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);">
             <span style="font-size:12.5px;font-weight:700;">アカウント同期状態：</span>
             <span class="sync-pill" id="settingsSyncStatus" style="margin-top:0;">未ログイン（ローカル保存のみ）</span>
@@ -3155,29 +3155,28 @@ footer {
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  arrayUnion,
-  arrayRemove,
-  onSnapshot,
-  collection
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+// Firebase SDKは動的読み込みにする。最初からオフラインでもGRADE本体とローカル機能を起動できる。
+let initializeApp = null;
+let getAuth = null;
+let createUserWithEmailAndPassword = null;
+let signInWithEmailAndPassword = null;
+let signOut = null;
+let updateProfile = null;
+let onAuthStateChanged = null;
+let getFirestore = null;
+let doc = null;
+let getDoc = null;
+let setDoc = null;
+let addDoc = null;
+let getDocs = null;
+let updateDoc = null;
+let deleteDoc = null;
+let arrayUnion = null;
+let arrayRemove = null;
+let onSnapshot = null;
+let collection = null;
+let query = null;
+let limit = null;
 
 /* ==========================================================================
    Firebase 接続設定
@@ -3259,17 +3258,63 @@ let fbApp = null;
 let fbAuth = null;
 let fbDb = null;
 let isFirebaseReady = false;
+let firebaseSdkLoadPromise = null;
+let authObserverStarted = false;
 
-try {
-  if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
-    fbApp = initializeApp(FIREBASE_CONFIG);
-    fbAuth = getAuth(fbApp);
-    fbDb = getFirestore(fbApp);
-    isFirebaseReady = true;
-  }
-} catch (err) {
-  console.error("Firebase初期化エラー:", err);
+async function initializeFirebaseSdk() {
+  if (isFirebaseReady) return true;
+  if (!navigator.onLine) return false;
+  if (firebaseSdkLoadPromise) return firebaseSdkLoadPromise;
+
+  firebaseSdkLoadPromise = (async () => {
+    const [appSdk, authSdk, firestoreSdk] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+    ]);
+
+    initializeApp = appSdk.initializeApp;
+    getAuth = authSdk.getAuth;
+    createUserWithEmailAndPassword = authSdk.createUserWithEmailAndPassword;
+    signInWithEmailAndPassword = authSdk.signInWithEmailAndPassword;
+    signOut = authSdk.signOut;
+    updateProfile = authSdk.updateProfile;
+    onAuthStateChanged = authSdk.onAuthStateChanged;
+    getFirestore = firestoreSdk.getFirestore;
+    doc = firestoreSdk.doc;
+    getDoc = firestoreSdk.getDoc;
+    setDoc = firestoreSdk.setDoc;
+    addDoc = firestoreSdk.addDoc;
+    getDocs = firestoreSdk.getDocs;
+    updateDoc = firestoreSdk.updateDoc;
+    deleteDoc = firestoreSdk.deleteDoc;
+    arrayUnion = firestoreSdk.arrayUnion;
+    arrayRemove = firestoreSdk.arrayRemove;
+    onSnapshot = firestoreSdk.onSnapshot;
+    collection = firestoreSdk.collection;
+    query = firestoreSdk.query;
+    limit = firestoreSdk.limit;
+
+    if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+      fbApp = fbApp || initializeApp(FIREBASE_CONFIG);
+      fbAuth = getAuth(fbApp);
+      fbDb = getFirestore(fbApp);
+      isFirebaseReady = true;
+      return true;
+    }
+    return false;
+  })().catch((err) => {
+    console.error("Firebase SDKの読み込み・初期化エラー:", err);
+    return false;
+  }).finally(() => {
+    firebaseSdkLoadPromise = null;
+  });
+
+  return firebaseSdkLoadPromise;
 }
+
+// オフライン起動時はSDKを待たずにGRADE本体を起動する。復帰時に再試行する。
+if (navigator.onLine) await initializeFirebaseSdk();
 
 /* ==========================================================================
    定数・初期設定データ
@@ -3343,9 +3388,10 @@ function loadState(storageKey = activeStorageKey) {
     theme: "light",
     customNameColor: { mode: "default", hex: "#e11d48" },
     avatarDataUrl: null,
-    tabState: { openIds: [], activeId: null, activeSubtab: "overview" },
+    tabState: { openIds: [], activeId: null, activeSubtab: "overview", page: "home" },
     rankLearning: { samples: [] },
-    notifications: { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 }
+    notifications: { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 },
+    syncMeta: { pendingCloudSync: false, lastSyncedAt: null }
   };
   try {
     const raw = localStorage.getItem(storageKey);
@@ -3373,9 +3419,14 @@ function loadState(storageKey = activeStorageKey) {
       avatarDataUrl: typeof parsed.avatarDataUrl === "string" && parsed.avatarDataUrl.startsWith("data:image/")
         ? parsed.avatarDataUrl
         : null,
-      tabState: parsed.tabState && typeof parsed.tabState === "object" ? parsed.tabState : { openIds: [], activeId: null, activeSubtab: "overview" },
+      tabState: parsed.tabState && typeof parsed.tabState === "object"
+        ? parsed.tabState
+        : { openIds: [], activeId: null, activeSubtab: "overview", page: "home" },
       rankLearning: parsed.rankLearning && Array.isArray(parsed.rankLearning.samples) ? parsed.rankLearning : { samples: [] },
-      notifications: parsed.notifications && typeof parsed.notifications === "object" ? parsed.notifications : { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 }
+      notifications: parsed.notifications && typeof parsed.notifications === "object" ? parsed.notifications : { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 },
+      syncMeta: parsed.syncMeta && typeof parsed.syncMeta === "object"
+        ? { pendingCloudSync: !!parsed.syncMeta.pendingCloudSync, lastSyncedAt: parsed.syncMeta.lastSyncedAt || null }
+        : { pendingCloudSync: false, lastSyncedAt: null }
     };
   } catch (e) {
     console.error("読み込みエラー:", e);
@@ -3710,16 +3761,71 @@ let activeTabId = null;       // null の場合はグローバル画面表示中
 let activePage = "home";      // グローバル画面の現在ページ ("home" | "history" | "rank" | "share" | "settings")
 let activeSubtab = "overview";// テストタブ内の現在サブタブ ("overview" | "entry" | "rank")
 
+const GLOBAL_PAGE_IDS = ["home", "history", "rank", "share", "settings"];
+
 function restoreTabState() {
   const saved = state.tabState || {};
-  openTabIds = Array.isArray(saved.openIds) ? saved.openIds.filter((id) => id === "__new__" || state.records.some((r) => r.id === id)) : [];
+  openTabIds = Array.isArray(saved.openIds)
+    ? saved.openIds.filter((id) => id === "__new__" || state.records.some((r) => r.id === id))
+    : [];
   activeTabId = saved.activeId && openTabIds.includes(saved.activeId) ? saved.activeId : null;
   activeSubtab = ["overview", "entry", "rank"].includes(saved.activeSubtab) ? saved.activeSubtab : "overview";
+  activePage = GLOBAL_PAGE_IDS.includes(saved.page) ? saved.page : "home";
+  if (activeTabId === "__new__") activeSubtab = "entry";
 }
 
 function saveTabState() {
-  state.tabState = { openIds: [...openTabIds], activeId: activeTabId, activeSubtab };
+  state.tabState = {
+    openIds: [...openTabIds],
+    activeId: activeTabId,
+    activeSubtab,
+    page: activePage
+  };
   persist();
+}
+
+// 保存された画面状態をDOMへ反映する。認証ユーザー切り替えやデータ復元後も現在画面を維持する。
+function applyCurrentViewState() {
+  let pageId = activeTabId !== null ? activeSubtab : activePage;
+  if (activeTabId !== null && activeTabId !== "__new__" && !state.records.some((rec) => rec.id === activeTabId)) {
+    activeTabId = null;
+    activePage = "home";
+    pageId = "home";
+  }
+  document.querySelectorAll(".page").forEach((page) => {
+    page.classList.toggle("active", page.id === pageId);
+  });
+
+  if (activeTabId !== null) {
+    if (activeTabId === "__new__") {
+      editingId = null;
+      const deleteBtn = document.getElementById("deleteCurrentRecordBtn");
+      if (deleteBtn) deleteBtn.style.display = "none";
+      if (!draft) draft = makeBlankDraft("中間");
+      activeSubtab = "entry";
+      updateEntryModeUI();
+    } else {
+      const rec = state.records.find((item) => item.id === activeTabId);
+      if (rec) loadRecordIntoDraft(rec);
+    }
+    if (activeSubtab === "overview") renderOverview();
+    else if (activeSubtab === "entry") renderEntryRows();
+    else if (activeSubtab === "rank") {
+      renderRankSelect();
+      if (activeTabId !== "__new__") {
+        document.getElementById("rankRecord").value = activeTabId;
+        calculateRank();
+      }
+    }
+  } else {
+    if (activePage === "home") renderHome();
+    else if (activePage === "history") renderHistory();
+    else if (activePage === "rank") renderRankSelect();
+    else if (activePage === "share") renderShareSelect();
+    else if (activePage === "settings") renderSettings();
+  }
+  renderTabs();
+  updateNavigationUI();
 }
 
 function updateCommunityNotification() {
@@ -3761,7 +3867,10 @@ function startCommunityNotificationWatch() {
     const posts = [];
     snap.forEach((d) => posts.push({ id: d.id, ...d.data() }));
     recordCommunityActivity(posts);
-  }, (err) => console.warn("投稿通知監視エラー:", err));
+  }, (err) => {
+    console.warn("投稿通知監視エラー:", err);
+    reportFirebaseError(err, "投稿通知監視");
+  });
   stopCommunityGroupWatch = onSnapshot(collection(fbDb, "groups"), (snap) => {
     const groups = [];
     snap.forEach((d) => {
@@ -3769,7 +3878,10 @@ function startCommunityNotificationWatch() {
       if ((group.memberUids || []).includes(currentUser.uid) || group.ownerUid === currentUser.uid) groups.push(group);
     });
     recordCommunityActivity(null, groups);
-  }, (err) => console.warn("グループ通知監視エラー:", err));
+  }, (err) => {
+    console.warn("グループ通知監視エラー:", err);
+    reportFirebaseError(err, "グループ通知監視");
+  });
 }
 
 function stopCommunityNotificationWatch() {
@@ -3784,6 +3896,11 @@ let autoSaveTimer = null;
 let authMode = "login";
 let cloudUnsubscribe = null;
 let cloudSaveTimer = null;
+let cloudSyncRetryTimer = null;
+let cloudSyncRetryDelay = 5000;
+let cloudSyncInProgress = false;
+let cloudSyncRequestedAgain = false;
+let localChangeVersion = 0;
 let isApplyingCloud = false;
 let activeBoardGroupId = null; // null = 全体掲示板, string = グループID
 let activeShareView = "board"; // "board" | "calendar" | "minigame"
@@ -3887,19 +4004,36 @@ function calcSummary(data, type) {
   };
 }
 
-function persist() {
-  let localSaved = false;
+function writeLocalStateQuietly() {
   try {
     localStorage.setItem(activeStorageKey, JSON.stringify(state));
-    localSaved = true;
-  } catch (e) {
-    console.error("ローカル保存エラー:", e);
+    return true;
+  } catch (err) {
+    console.error("ローカル保存エラー:", err);
     updateSyncStatusUI("端末保存エラー", "error");
+    return false;
+  }
+}
+
+function setCloudSyncPending(pending) {
+  state.syncMeta ||= { pendingCloudSync: false, lastSyncedAt: null };
+  state.syncMeta.pendingCloudSync = !!pending;
+  if (!pending) state.syncMeta.lastSyncedAt = new Date().toISOString();
+  writeLocalStateQuietly();
+}
+
+function persist() {
+  localChangeVersion++;
+  if (currentUser && !isApplyingCloud) {
+    state.syncMeta ||= { pendingCloudSync: false, lastSyncedAt: null };
+    state.syncMeta.pendingCloudSync = true;
+  }
+
+  const localSaved = writeLocalStateQuietly();
+  if (!localSaved) {
     showToast("端末への保存に失敗しました。空き容量やブラウザ設定を確認してください");
   }
-  if (currentUser && !isApplyingCloud) {
-    if (localSaved) scheduleCloudSync();
-  }
+  if (currentUser && !isApplyingCloud && localSaved) scheduleCloudSync();
   return localSaved;
 }
 
@@ -3915,11 +4049,50 @@ function updateSyncStatusUI(text, status = "idle") {
   });
 }
 
+function clearCloudSyncRetry() {
+  if (cloudSyncRetryTimer) clearTimeout(cloudSyncRetryTimer);
+  cloudSyncRetryTimer = null;
+}
+
+function isRetryableCloudSyncError(err) {
+  const code = String(err?.code || "").toLowerCase();
+  // 権限・認証・データ形式のエラーは、再試行だけでは解決しないため自動リトライしない。
+  if (["permission-denied", "unauthenticated", "invalid-argument",
+       "failed-precondition", "not-found"].some((part) => code.includes(part))) return false;
+  return isFirebaseNetworkError(err) ||
+    ["aborted", "internal", "unknown", "resource-exhausted"].some((part) => code.includes(part));
+}
+
+function scheduleCloudSyncRetry() {
+  if (!isFirebaseReady || !currentUser || !state.syncMeta?.pendingCloudSync) return;
+  if (!navigator.onLine) {
+    updateSyncStatusUI("オフライン・再送待ち", "error");
+    return; // offlineイベントから復帰したときに再開する
+  }
+  if (cloudSyncRetryTimer) return;
+
+  const delay = cloudSyncRetryDelay;
+  cloudSyncRetryDelay = Math.min(cloudSyncRetryDelay * 2, 120000);
+  updateSyncStatusUI("同期失敗・自動再送待ち", "error");
+  cloudSyncRetryTimer = setTimeout(() => {
+    cloudSyncRetryTimer = null;
+    if (currentUser && navigator.onLine && state.syncMeta?.pendingCloudSync) {
+      syncToCloud(true);
+    }
+  }, delay);
+}
+
 function scheduleCloudSync() {
   if (!isFirebaseReady || !currentUser) return;
+  state.syncMeta ||= { pendingCloudSync: false, lastSyncedAt: null };
+  state.syncMeta.pendingCloudSync = true;
+  writeLocalStateQuietly();
+
   updateSyncStatusUI("同期中...", "syncing");
   clearTimeout(cloudSaveTimer);
+  clearCloudSyncRetry();
   cloudSaveTimer = setTimeout(() => {
+    cloudSaveTimer = null;
     syncToCloud(false);
   }, 500);
 }
@@ -3928,37 +4101,85 @@ async function syncToCloud(forceImmediate = false) {
   if (!isFirebaseReady || !currentUser) return false;
   if (forceImmediate) clearTimeout(cloudSaveTimer);
 
-  updateSyncStatusUI("同期中...", "syncing");
+  if (!navigator.onLine) {
+    state.syncMeta ||= { pendingCloudSync: false, lastSyncedAt: null };
+    state.syncMeta.pendingCloudSync = true;
+    writeLocalStateQuietly();
+    setFirebaseConnectivityIssue(false);
+    updateSyncStatusUI("オフライン・再送待ち", "error");
+    return false;
+  }
+
+  if (cloudSyncInProgress) {
+    cloudSyncRequestedAgain = true;
+    return false;
+  }
+
+  cloudSyncInProgress = true;
+  clearCloudSyncRetry();
+  state.syncMeta ||= { pendingCloudSync: false, lastSyncedAt: null };
+  state.syncMeta.pendingCloudSync = true;
+  writeLocalStateQuietly();
+
+  const uidAtStart = currentUser.uid;
+  const versionAtStart = localChangeVersion;
   const rt = computeRatingTimeline();
+
   try {
-    await setDoc(doc(fbDb, "users", currentUser.uid), {
+    const payload = {
       displayName: currentUser.displayName,
       handle: currentUser.handle,
-      records: state.records,
-      personalSchedules: state.personalSchedules || [],
-      settings: state.settings,
+      records: cloneObj(state.records),
+      personalSchedules: cloneObj(state.personalSchedules || []),
+      settings: cloneObj(state.settings),
       studentCount: state.studentCount,
       theme: state.theme,
-      customNameColor: state.customNameColor,
+      customNameColor: cloneObj(state.customNameColor),
       avatarDataUrl: state.avatarDataUrl || null,
-      // tabState は端末ごとの状態なのでクラウドへ送らない。
-      rankLearning: state.rankLearning,
-      notifications: state.notifications,
+      // tabState・syncMeta は端末ごとの状態なのでクラウドへ送らない。
+      rankLearning: cloneObj(state.rankLearning),
+      notifications: cloneObj(state.notifications),
       rating: rt.current,
       highestRating: rt.highest,
       updatedAt: new Date().toISOString()
-    }, { merge: true });
+    };
 
-    const timeStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-    updateSyncStatusUI(`同期済み (${timeStr})`, "synced");
+    await setDoc(doc(fbDb, "users", uidAtStart), payload, { merge: true });
+
+    if (!currentUser || currentUser.uid !== uidAtStart) return false;
+    setFirebaseConnectivityIssue(true);
+
+    if (versionAtStart === localChangeVersion) {
+      state.syncMeta.pendingCloudSync = false;
+      state.syncMeta.lastSyncedAt = new Date().toISOString();
+      writeLocalStateQuietly();
+      cloudSyncRetryDelay = 5000;
+      clearCloudSyncRetry();
+      const timeStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      updateSyncStatusUI(`同期済み (${timeStr})`, "synced");
+    } else {
+      // 同期中にさらに編集された場合は、その新しい状態を続けて送る。
+      state.syncMeta.pendingCloudSync = true;
+      writeLocalStateQuietly();
+      cloudSyncRequestedAgain = true;
+    }
     return true;
   } catch (err) {
     console.error("クラウド同期エラー:", err);
-    updateSyncStatusUI("同期エラー", "error");
+    reportFirebaseError(err, "クラウド同期");
+    state.syncMeta.pendingCloudSync = true;
+    writeLocalStateQuietly();
+    updateSyncStatusUI("同期エラー・端末に保持", "error");
+    if (isRetryableCloudSyncError(err)) scheduleCloudSyncRetry();
     return false;
+  } finally {
+    cloudSyncInProgress = false;
+    if (cloudSyncRequestedAgain && currentUser && navigator.onLine) {
+      cloudSyncRequestedAgain = false;
+      scheduleCloudSync();
+    }
   }
 }
-
 function mergeRecords(localRecords, cloudRecords) {
   const map = new Map();
   (Array.isArray(cloudRecords) ? cloudRecords : []).forEach((r) => {
@@ -4019,6 +4240,7 @@ function applyCloudSnapshotData(data, mergeWithLocal = false) {
       ,tabState: state.tabState
       ,rankLearning: data.rankLearning && Array.isArray(data.rankLearning.samples) ? data.rankLearning : state.rankLearning
       ,notifications: data.notifications && typeof data.notifications === "object" ? data.notifications : state.notifications
+      ,syncMeta: state.syncMeta || { pendingCloudSync: false, lastSyncedAt: null }
     };
 
     try {
@@ -4054,12 +4276,13 @@ async function initCloudSyncForUser(uid) {
   try {
     const userRef = doc(fbDb, "users", uid);
     const snap = await getDoc(userRef);
+    cloudSyncRetryDelay = 5000;
     setFirebaseConnectivityIssue(true);
 
     if (snap.exists() && Array.isArray(snap.data().records)) {
       const localCountBefore = state.records.length;
       applyCloudSnapshotData(snap.data(), true);
-      if (localCountBefore > 0) {
+      if (localCountBefore > 0 || state.syncMeta?.pendingCloudSync) {
         await syncToCloud(true);
       } else {
         updateSyncStatusUI("同期済み", "synced");
@@ -4070,6 +4293,10 @@ async function initCloudSyncForUser(uid) {
 
     cloudUnsubscribe = onSnapshot(userRef, (docSnap) => {
       if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
+      if (state.syncMeta?.pendingCloudSync) {
+        scheduleCloudSync();
+        return;
+      }
       const d = docSnap.data();
       if (Array.isArray(d.records)) {
         applyCloudSnapshotData(d, false);
@@ -4077,13 +4304,25 @@ async function initCloudSyncForUser(uid) {
       }
     }, (err) => {
       console.warn("リアルタイム同期リスナーエラー:", err);
-      if (isFirebaseNetworkError(err)) setFirebaseConnectivityIssue(false);
+      reportFirebaseError(err, "リアルタイム同期");
     });
   } catch (err) {
     console.error("クラウド初期化エラー:", err);
-    if (isFirebaseNetworkError(err)) setFirebaseConnectivityIssue(false);
-    updateSyncStatusUI("同期エラー", "error");
+    reportFirebaseError(err, "クラウド初期化");
+    updateSyncStatusUI("同期エラー・再接続待ち", "error");
+    if (isFirebaseNetworkError(err)) scheduleCloudInitializationRetry(uid);
   }
+}
+
+function scheduleCloudInitializationRetry(uid) {
+  if (!uid || !isFirebaseReady || !currentUser || currentUser.uid !== uid || !navigator.onLine) return;
+  clearCloudSyncRetry();
+  const delay = cloudSyncRetryDelay;
+  cloudSyncRetryDelay = Math.min(cloudSyncRetryDelay * 2, 120000);
+  cloudSyncRetryTimer = setTimeout(() => {
+    cloudSyncRetryTimer = null;
+    if (currentUser && currentUser.uid === uid && navigator.onLine) initCloudSyncForUser(uid);
+  }, delay);
 }
 
 function stopCloudSync() {
@@ -4092,26 +4331,65 @@ function stopCloudSync() {
     cloudUnsubscribe = null;
   }
   clearTimeout(cloudSaveTimer);
+  clearCloudSyncRetry();
+  cloudSyncRequestedAgain = false;
   updateSyncStatusUI("ローカル保存のみ", "idle");
 }
 
-window.addEventListener("online", () => {
-  // オンライン復帰だけではFirebase復旧と断定せず、実際の通信成功を待つ。
-  if (currentUser && isFirebaseReady) {
+window.addEventListener("online", async () => {
+  // オフライン起動時はここでFirebase SDKを読み込み、Auth/Firestoreを再初期化する。
+  const sdkReady = await initializeFirebaseSdk();
+  if (!sdkReady) {
+    setFirebaseConnectivityIssue(false);
+    return;
+  }
+  startFirebaseAuthObserver();
+  await probeFirebaseConnectivity();
+  if (currentUser) {
     updateSyncStatusUI("再接続・同期中...", "syncing");
     initCloudSyncForUser(currentUser.uid);
-  } else if (!isFirebaseReady) {
-    setFirebaseConnectivityIssue(false);
-  } else {
-    // 掲示板の読み込み成功でFirebase復旧を確認する。
-    if (document.getElementById("boardChannelList")) loadBoardPosts();
+  } else if (document.getElementById("boardChannelList")) {
+    loadGroupsAndBoard();
   }
   if (document.getElementById("boardChannelList")) renderGroupChannels();
 });
 window.addEventListener("offline", () => {
+  setFirebaseConnectivityIssue(false);
   updateSyncStatusUI(currentUser ? "オフライン・端末に保存" : "端末内に保存", "idle");
   if (document.getElementById("boardChannelList")) renderGroupChannels();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !navigator.onLine) return;
+  if (!isFirebaseReady) {
+    initializeFirebaseSdk().then((ready) => {
+      if (ready) {
+        startFirebaseAuthObserver();
+        probeFirebaseConnectivity();
+      }
+    });
+    return;
+  }
+  if (currentUser && state.syncMeta?.pendingCloudSync) scheduleCloudSync();
+  probeFirebaseConnectivity();
+});
+
+// 掲示板を開いている間だけ、Firebaseの接続状態を定期確認する。
+// SDK読込に失敗している場合も、オンラインなら再試行する。
+setInterval(() => {
+  if (activeTabId === null && activePage === "share" &&
+      document.visibilityState === "visible" && navigator.onLine) {
+    if (!isFirebaseReady) {
+      initializeFirebaseSdk().then((ready) => {
+        if (ready) {
+          startFirebaseAuthObserver();
+          probeFirebaseConnectivity();
+        }
+      });
+    } else {
+      probeFirebaseConnectivity();
+    }
+  }
+}, 60000);
 
 document.getElementById("forceCloudSyncBtn").addEventListener("click", async () => {
   if (!currentUser) {
@@ -4439,6 +4717,8 @@ function openRecordInTab(recordId, targetSubtab = "overview") {
 function selectTab(tabId) {
   if (tabId === "__new__") {
     activeTabId = "__new__";
+    activeSubtab = "entry";
+    saveTabState();
     editingId = null;
     const deleteBtn = document.getElementById("deleteCurrentRecordBtn");
     if (deleteBtn) deleteBtn.style.display = "none";
@@ -5893,19 +6173,117 @@ document.getElementById("saveSettings").addEventListener("click", () => {
   showToast("教科設定を保存しました");
 });
 
+const GRADE_BACKUP_FORMAT = "GRADE_BACKUP";
+const GRADE_BACKUP_VERSION = 1;
+const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024;
+
+function makeBackupPayload() {
+  return {
+    backupFormat: GRADE_BACKUP_FORMAT,
+    backupVersion: GRADE_BACKUP_VERSION,
+    appVersion: "1.1.0",
+    exportedAt: new Date().toISOString(),
+    data: cloneObj(state)
+  };
+}
+
+function normalizeBackupState(parsed) {
+  if (parsed?.backupFormat === GRADE_BACKUP_FORMAT &&
+      Number(parsed.backupVersion) > GRADE_BACKUP_VERSION) {
+    throw new Error("このバックアップ形式には、このGRADEのバージョンでは対応していません。");
+  }
+  const source = parsed?.backupFormat === GRADE_BACKUP_FORMAT ? parsed.data : parsed;
+  if (!source || typeof source !== "object" || !Array.isArray(source.records)) {
+    throw new Error("バックアップに成績記録の一覧がありません。");
+  }
+  if (source.records.length > 10000) throw new Error("記録件数が上限を超えています。");
+
+  const records = source.records.map((rec, index) => {
+    if (!rec || typeof rec !== "object" || typeof rec.id !== "string" ||
+        !rec.id.trim() || !rec.data || typeof rec.data !== "object" || Array.isArray(rec.data)) {
+      throw new Error(`${index + 1}件目のテスト記録が不正です。`);
+    }
+    return rec;
+  });
+
+  const settings = cloneObj(DEFAULTS);
+  if (source.settings && typeof source.settings === "object") {
+    Object.keys(DEFAULTS).forEach((subject) => {
+      const incoming = source.settings[subject];
+      if (!incoming || typeof incoming !== "object") return;
+      const target = Number(incoming.target);
+      const sd = Number(incoming.sd);
+      settings[subject] = {
+        target: Number.isFinite(target) ? Math.min(getSubjectMax(subject), Math.max(0, target)) : DEFAULTS[subject].target,
+        sd: Number.isFinite(sd) ? Math.min(50, Math.max(1, sd)) : DEFAULTS[subject].sd
+      };
+    });
+  }
+
+  const validIds = new Set(records.map((rec) => rec.id));
+  const incomingTabs = source.tabState && typeof source.tabState === "object" ? source.tabState : {};
+  const openIds = Array.isArray(incomingTabs.openIds)
+    ? incomingTabs.openIds.filter((id) => id === "__new__" || validIds.has(id)).slice(0, 50)
+    : [];
+  const savedActiveId = incomingTabs.activeId;
+  const activeId = savedActiveId && openIds.includes(savedActiveId) ? savedActiveId : null;
+  const page = GLOBAL_PAGE_IDS.includes(incomingTabs.page) ? incomingTabs.page : "home";
+
+  const notifications = source.notifications && typeof source.notifications === "object"
+    ? {
+        initialized: !!source.notifications.initialized,
+        postInitialized: !!source.notifications.postInitialized,
+        groupInitialized: !!source.notifications.groupInitialized,
+        seenPostIds: Array.isArray(source.notifications.seenPostIds) ? source.notifications.seenPostIds.slice(0, 500) : [],
+        groupMemberSignatures: source.notifications.groupMemberSignatures && typeof source.notifications.groupMemberSignatures === "object"
+          ? source.notifications.groupMemberSignatures : {},
+        unread: Math.max(0, Math.min(999, Number(source.notifications.unread) || 0))
+      }
+    : { initialized: false, seenPostIds: [], groupMemberSignatures: {}, unread: 0 };
+
+  return {
+    records,
+    personalSchedules: Array.isArray(source.personalSchedules) ? source.personalSchedules : [],
+    settings,
+    studentCount: Math.max(1, Math.min(100000, Number(source.studentCount) || 240)),
+    theme: source.theme === "dark" ? "dark" : "light",
+    customNameColor: source.customNameColor && typeof source.customNameColor === "object"
+      ? { mode: source.customNameColor.mode || "default", hex: sanitizeHexColor(source.customNameColor.hex) }
+      : { mode: "default", hex: "#e11d48" },
+    avatarDataUrl: typeof source.avatarDataUrl === "string" &&
+      source.avatarDataUrl.startsWith("data:image/") && source.avatarDataUrl.length <= 1000000
+      ? source.avatarDataUrl : null,
+    tabState: {
+      openIds,
+      activeId,
+      activeSubtab: activeId === "__new__" ? "entry" :
+        (["overview", "entry", "rank"].includes(incomingTabs.activeSubtab) ? incomingTabs.activeSubtab : "overview"),
+      page
+    },
+    rankLearning: source.rankLearning && Array.isArray(source.rankLearning.samples)
+      ? { samples: source.rankLearning.samples.slice(0, 10000) } : { samples: [] },
+    notifications,
+    // 同期状態はバックアップ元の端末に依存するため、復元後に再判定する。
+    syncMeta: { pendingCloudSync: false, lastSyncedAt: null }
+  };
+}
+
 document.getElementById("exportBtn").addEventListener("click", () => {
+  let objectUrl = null;
   try {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
+    const backup = makeBackupPayload();
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
+    a.href = objectUrl;
     a.download = `grade-backup-${getTodayYmd()}.json`;
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
     showToast("バックアップファイルを保存しました");
   } catch (err) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
     console.error("エクスポートエラー:", err);
     showToast("バックアップの保存に失敗しました");
   }
@@ -5918,36 +6296,60 @@ document.getElementById("importBtn").addEventListener("click", () => {
 document.getElementById("importFile").addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  if (file.size > MAX_BACKUP_FILE_BYTES) {
+    e.target.value = "";
+    showToast("バックアップは25MB以下のファイルを選択してください");
+    return;
+  }
+
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     try {
       const parsed = JSON.parse(String(reader.result || "{}"));
-      if (!parsed || !Array.isArray(parsed.records)) {
-        showToast("バックアップファイルの形式が正しくありません");
+      const imported = normalizeBackupState(parsed);
+      const exportDate = parsed?.exportedAt ? new Date(parsed.exportedAt).toLocaleString("ja-JP") : "旧形式";
+      const details = [
+        `復元するテスト記録：${imported.records.length}件`,
+        `個人カレンダー：${imported.personalSchedules.length}件`,
+        `バックアップ日時：${exportDate}`,
+        "",
+        "現在の端末データはバックアップの内容に置き換わります。復元前に現在のデータもバックアップしておくことをおすすめします。"
+      ].join("\n");
+
+      const ok = await showConfirm(details, "バックアップの復元", "復元する");
+      if (!ok) return;
+
+      const previousState = state;
+      state = imported;
+      restoreTabState();
+      if (currentUser) state.syncMeta.pendingCloudSync = true;
+      localChangeVersion++;
+      if (!persist()) {
+        state = previousState;
+        restoreTabState();
+        showToast("端末への保存に失敗したため、復元を完了できませんでした");
         return;
       }
-      state = {
-        records: parsed.records,
-        personalSchedules: Array.isArray(parsed.personalSchedules) ? parsed.personalSchedules : [],
-        settings: parsed.settings ? Object.assign(cloneObj(DEFAULTS), parsed.settings) : cloneObj(DEFAULTS),
-        studentCount: Number(parsed.studentCount) || 240,
-        theme: parsed.theme === "dark" ? "dark" : "light",
-        customNameColor: parsed.customNameColor || { mode: "default", hex: "#e11d48" }
-      };
-      persist();
       applyTheme(state.theme, false);
       renderAll();
+      applyCurrentViewState();
+      if (currentUser) scheduleCloudSync();
       showToast("バックアップから復元しました");
     } catch (err) {
       console.error("インポートエラー:", err);
-      showToast("ファイルの読み込みに失敗しました");
+      showToast(err instanceof SyntaxError
+        ? "JSON形式を読み取れませんでした"
+        : (err.message || "バックアップの読み込みに失敗しました"));
     } finally {
       e.target.value = "";
     }
   };
+  reader.onerror = () => {
+    e.target.value = "";
+    showToast("バックアップファイルの読み込みに失敗しました");
+  };
   reader.readAsText(file);
 });
-
 document.getElementById("clearAll").addEventListener("click", async () => {
   const ok = await showConfirm("すべてのテスト記録と設定を初期化しますか？この操作は取り消せません。", "全データの削除", "初期化する");
   if (!ok) return;
@@ -6579,6 +6981,7 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
     document.getElementById("authPassword").value = "";
   } catch (err) {
     console.error("認証エラー:", err);
+    reportFirebaseError(err, "認証");
     if (err.code === "auth/configuration-not-found") {
       showAuthError("Firebaseコンソールで「Authentication」を開始し、ログイン方法で「メール/パスワード」を有効にしてください。");
     } else if (err.code === "auth/email-already-in-use") {
@@ -6608,7 +7011,9 @@ document.getElementById("authLogoutBtn").addEventListener("click", async () => {
   }
 });
 
-if (isFirebaseReady) {
+function startFirebaseAuthObserver() {
+  if (!isFirebaseReady || authObserverStarted) return;
+  authObserverStarted = true;
   onAuthStateChanged(fbAuth, async (user) => {
     if (user) {
       // 認証ユーザー専用のローカルキャッシュへ切り替える。ゲストデータは混ぜない。
@@ -6616,6 +7021,8 @@ if (isFirebaseReady) {
       if (activeStorageKey !== nextStorageKey) {
         activeStorageKey = nextStorageKey;
         state = loadState(activeStorageKey);
+        draft = makeBlankDraft("中間");
+        editingId = null;
         applyTheme(state.theme, false);
         restoreTabState();
         renderAll();
@@ -6645,6 +7052,8 @@ if (isFirebaseReady) {
       if (activeStorageKey !== GUEST_STORAGE_KEY) {
         activeStorageKey = GUEST_STORAGE_KEY;
         state = loadState(GUEST_STORAGE_KEY);
+        draft = makeBlankDraft("中間");
+        editingId = null;
         applyTheme(state.theme, false);
         restoreTabState();
         renderAll();
@@ -6662,7 +7071,7 @@ if (isFirebaseReady) {
     }
   });
 }
-
+startFirebaseAuthObserver();
 /* ==========================================================================
    掲示板 & グループシステム (Plan A: モーダル集約・折りたたみコンポーザー)
    ========================================================================== */
@@ -6847,6 +7256,7 @@ async function loadMyGroups() {
   }
   try {
     const snap = await getDocs(collection(fbDb, "groups"));
+    setFirebaseConnectivityIssue(true);
     const joined = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
@@ -6865,6 +7275,7 @@ async function loadMyGroups() {
       activeCalendarScope = "personal";
     }
   } catch (err) {
+    reportFirebaseError(err, "グループ取得");
     if (err.code === "permission-denied") {
       console.warn("Firestoreルール未更新のためグループ読み込みをスキップしました。");
     } else {
@@ -6879,18 +7290,70 @@ function initializeGradeMiniGame() {
   if (gradeMiniGameInitialized) return;
   const frame = document.getElementById("gradeMiniGameFrame");
   if (!frame) return;
-  frame.srcdoc = "\u003c!DOCTYPE html>\n\u003chtml lang=\"ja\">\n\u003chead>\n    \u003cmeta charset=\"UTF-8\">\n    \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    \u003ctitle>Enter password.\u003c/title>\n    \u003c!-- Tailwind CSSの読み込み -->\n    \u003cscript src=\"https://cdn.tailwindcss.com\">\u003c/script>\n    \u003c!-- Google Fonts (ミステリアスな雰囲気に合う等幅フォントとサンセリフ体) -->\n    \u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    \u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    \u003clink href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap\" rel=\"stylesheet\">\n    \u003c!-- KaTeX（円周率の数式を綺麗にレンダリングするため） -->\n    \u003clink rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\">\n    \u003cscript defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\">\u003c/script>\n    \u003cstyle>\n        /* カスタムアニメーションとフォント設定 */\n        body {\n            font-family: 'JetBrains Mono', 'Inter', monospace;\n            background-color: #09090b; /* 深い黒背景 */\n            color: #f4f4f5;\n            user-select: none; /* 謎解き要素として不要なテキスト選択を抑制（入力欄は除く） */\n            transition: background-color 0.4s ease, color 0.4s ease;\n        }\n\n        /* ライトモード時の背景色と文字色 */\n        body.light-mode {\n            background-color: #f4f4f5;\n            color: #18181b;\n        }\n\n        input {\n            user-select: text;\n        }\n\n        /* 不正解時の微細な横揺れアニメーション */\n        @keyframes shake {\n            0%, 100% { transform: translateX(0); }\n            20% { transform: translateX(-6px); }\n            40% { transform: translateX(6px); }\n            60% { transform: translateX(-4px); }\n            80% { transform: translateX(4px); }\n        }\n\n        .animate-shake {\n            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;\n        }\n\n        /* 裏技発動時の画面全体の1秒間激しい揺れアニメーション（高速かつ徐々に振幅が増大） */\n        @keyframes screenShake {\n            0%   { transform: translate(0, 0) rotate(0deg); }\n            4%   { transform: translate(-1px, 1px) rotate(-0.1deg); }\n            8%   { transform: translate(2px, -1px) rotate(0.1deg); }\n            12%  { transform: translate(-2px, -2px) rotate(-0.15deg); }\n            16%  { transform: translate(3px, 2px) rotate(0.15deg); }\n            20%  { transform: translate(-3px, 1px) rotate(-0.2deg); }\n            24%  { transform: translate(4px, -3px) rotate(0.2deg); }\n            28%  { transform: translate(-5px, 2px) rotate(-0.25deg); }\n            32%  { transform: translate(5px, -2px) rotate(0.25deg); }\n            36%  { transform: translate(-6px, -4px) rotate(-0.3deg); }\n            40%  { transform: translate(7px, 4px) rotate(0.3deg); }\n            44%  { transform: translate(-7px, 3px) rotate(-0.35deg); }\n            48%  { transform: translate(8px, -5px) rotate(0.35deg); }\n            52%  { transform: translate(-9px, 5px) rotate(-0.45deg); }\n            56%  { transform: translate(10px, -4px) rotate(0.45deg); }\n            60%  { transform: translate(-11px, -6px) rotate(-0.5deg); }\n            64%  { transform: translate(12px, 6px) rotate(0.5deg); }\n            68%  { transform: translate(-13px, 7px) rotate(-0.6deg); }\n            72%  { transform: translate(14px, -7px) rotate(0.6deg); }\n            76%  { transform: translate(-15px, -8px) rotate(-0.7deg); }\n            80%  { transform: translate(16px, 8px) rotate(0.7deg); }\n            84%  { transform: translate(-17px, 9px) rotate(-0.8deg); }\n            88%  { transform: translate(18px, -9px) rotate(0.8deg); }\n            92%  { transform: translate(-19px, -10px) rotate(-0.9deg); }\n            96%  { transform: translate(20px, 10px) rotate(0.9deg); }\n            100% { transform: translate(0, 0) rotate(0deg); }\n        }\n\n        .animate-screen-shake {\n            animation: screenShake 1s linear both;\n        }\n\n        /* フェードインアニメーション */\n        @keyframes fadeIn {\n            from { opacity: 0; transform: translateY(6px); }\n            to { opacity: 1; transform: translateY(0); }\n        }\n\n        .animate-fade-in {\n            animation: fadeIn 0.4s ease-out forwards;\n        }\n\n        /* 物理演算で制御する「You're a ⑨」バッジのベーススタイル */\n        .pop-nine-badge {\n            position: fixed;\n            left: 0;\n            top: 0;\n            pointer-events: none;\n            white-space: nowrap;\n            z-index: 50;\n            will-change: transform, opacity;\n        }\n    \u003c/style>\n\n    \u003cstyle>\n      /* CDNのCSSが取得できないオフライン時にも遊べるための最小スタイル */\n      body { box-sizing:border-box; width:100%; min-height:100vh; margin:0; }\n      *, *::before, *::after { box-sizing:border-box; }\n      main { width:100%; max-width:448px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }\n      #game-screen { width:100%; display:flex; flex-direction:column; align-items:center; }\n      #prompt-text { color:inherit; font-size:clamp(20px,5vw,26px); letter-spacing:.08em; font-weight:400; margin:0 0 24px; }\n      #password-form { width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }\n      #input-wrapper { position:relative; width:100%; max-width:256px; }\n      #password-input { width:100%; padding:12px 16px; background:rgba(24,24,27,.95); border:1px solid #3f3f46; border-radius:9px; color:#f4f4f5; text-align:center; letter-spacing:.12em; outline:none; }\n      #password-input:focus { border-color:#a1a1aa; box-shadow:0 0 0 1px #a1a1aa; }\n      #submit-btn, #replay-btn { padding:11px 22px; background:#27272a; color:#e4e4e7; border:1px solid #3f3f46; border-radius:9px; cursor:pointer; }\n      #message-area { min-height:3.5rem; margin-top:24px; color:#ef4444; font-size:14px; line-height:1.7; }\n      #clear-screen { width:100%; align-items:center; justify-content:center; }\n      #clear-card { padding:32px; border:1px solid rgba(16,185,129,.35); border-radius:18px; background:rgba(6,78,59,.12); }\n      .hidden { display:none !important; }\n      .flex { display:flex; }\n      .pop-nine-badge { position:fixed; left:0; top:0; pointer-events:none; white-space:nowrap; z-index:50; }\n      @media (min-width:640px) { #password-form { flex-direction:row; } #input-wrapper { width:256px; } }\n      body.light-mode #password-input { background:#fff; color:#18181b; border-color:#d4d4d8; }\n      body.light-mode #submit-btn, body.light-mode #replay-btn { background:#e4e4e7; color:#27272a; border-color:#d4d4d8; }\n    \u003c/style>\n\u003c/head>\n\u003cbody class=\"min-h-screen flex items-center justify-center p-4 overflow-hidden\">\n\n    \u003c!-- メインコンテナ（画面中央配置） -->\n    \u003cmain class=\"w-full max-w-md flex flex-col items-center justify-center text-center\">\n\n        \u003c!-- ゲームプレイ画面 -->\n        \u003cdiv id=\"game-screen\" class=\"w-full flex flex-col items-center transition-opacity duration-500\">\n            \n            \u003c!-- 上部プロンプト（要件通り「Enter password.」のみ） -->\n            \u003ch1 id=\"prompt-text\" class=\"text-xl sm:text-2xl tracking-wider font-normal text-zinc-100 mb-6 transition-colors duration-300\">\n                Enter password.\n            \u003c/h1>\n\n            \u003c!-- パスワード入力フォーム -->\n            \u003cform id=\"password-form\" class=\"w-full flex flex-col sm:flex-row items-center justify-center gap-3\" autocomplete=\"off\">\n                \u003c!-- ポップアップ基準位置用のラッパー -->\n                \u003cdiv id=\"input-wrapper\" class=\"relative w-full sm:w-64\">\n                    \u003cinput \n                        type=\"text\" \n                        id=\"password-input\" \n                        aria-label=\"Password input\"\n                        autofocus\n                        spellcheck=\"false\"\n                        class=\"w-full px-4 py-3 bg-zinc-900/90 border border-zinc-700 rounded-lg text-zinc-100 text-center sm:text-left tracking-widest focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-colors\"\n                    >\n                \u003c/div>\n                \u003cbutton \n                    id=\"submit-btn\"\n                    type=\"submit\" \n                    class=\"w-full sm:w-auto px-6 py-3 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-200 border border-zinc-700 rounded-lg text-sm tracking-wider transition-colors cursor-pointer\"\n                >\n                    ENTER\n                \u003c/button>\n            \u003c/form>\n\n            \u003c!-- システムメッセージ（赤文字表示エリア） -->\n            \u003cdiv class=\"min-h-[3.5rem] mt-6 flex items-center justify-center px-2\">\n                \u003cp id=\"message-area\" class=\"text-red-500 text-sm sm:text-base tracking-wide leading-relaxed\">\u003c/p>\n            \u003c/div>\n\n        \u003c/div>\n\n        \u003c!-- ゲームクリア画面（初期状態では非表示） -->\n        \u003cdiv id=\"clear-screen\" class=\"hidden w-full flex-col items-center justify-center animate-fade-in\">\n            \u003cdiv id=\"clear-card\" class=\"p-8 rounded-2xl border border-emerald-500/30 bg-emerald-950/10 backdrop-blur-sm transition-colors duration-300\">\n                \u003cp class=\"text-xs tracking-[0.3em] text-emerald-400/80 uppercase mb-3\">Access Granted\u003c/p>\n                \u003ch2 class=\"text-3xl sm:text-4xl font-semibold tracking-widest text-emerald-400 mb-6\">\n                    GAME CLEAR!\n                \u003c/h2>\n                \u003cbutton \n                    id=\"replay-btn\" \n                    type=\"button\"\n                    class=\"px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-lg text-xs tracking-widest uppercase transition-colors cursor-pointer\"\n                >\n                    Play Again\n                \u003c/button>\n            \u003c/div>\n        \u003c/div>\n\n    \u003c/main>\n\n    \u003cscript>\n        /**\n         * パスワード謎解きゲームの制御スクリプト\n         * \n         * ステップ進行仕様:\n         * Step 0: 初期状態（メッセージなし） -> 正解入力: \"password\"\n         * Step 1: \"password is wrong.\" -> 正解入力: \"wrong\"\n         * Step 2: \"try again.\" -> 正解入力: \"again\"\n         * Step 3: \"try again later.\" -> 正解入力: \"again later\"\n         * Step 4: \"Is there a problem?If so, please click here\" -> 正解入力: \"no\" -> クリア\n         */\n        document.addEventListener('DOMContentLoaded', () => {\n            // DOM要素の取得\n            const gameScreen = document.getElementById('game-screen');\n            const clearScreen = document.getElementById('clear-screen');\n            const clearCard = document.getElementById('clear-card');\n            const promptText = document.getElementById('prompt-text');\n            const form = document.getElementById('password-form');\n            const inputWrapper = document.getElementById('input-wrapper');\n            const input = document.getElementById('password-input');\n            const submitBtn = document.getElementById('submit-btn');\n            const messageArea = document.getElementById('message-area');\n            const replayBtn = document.getElementById('replay-btn');\n\n            // 現在のステップ状態（0〜4）\n            let currentStep = 0;\n\n            // 現在のテーマ状態（false: ダークモード, true: ライトモード）\n            let isLightMode = false;\n\n            // 直前に「Are you kidding me?」が発火したかどうかのフラグ\n            let justKiddingFlag = false;\n\n            // 空欄のまま連続で決定された回数のカウンター\n            let emptySubmitCount = 0;\n\n            // 裏技演出中（画面揺れ中）の二重送信防止フラグ\n            let isGlitching = false;\n\n            /**\n             * 入力欄を微細に横揺れさせるアニメーションを実行する関数\n             */\n            function triggerShake() {\n                input.classList.remove('animate-shake');\n                void input.offsetWidth;\n                input.classList.add('animate-shake');\n            }\n\n            /**\n             * ゲームを初期状態にリセットする関数\n             */\n            function resetGame() {\n                currentStep = 0;\n                justKiddingFlag = false;\n                emptySubmitCount = 0;\n                isGlitching = false;\n                document.body.classList.remove('animate-screen-shake');\n                messageArea.innerHTML = '';\n                input.value = '';\n                clearScreen.classList.add('hidden');\n                clearScreen.classList.remove('flex');\n                gameScreen.classList.remove('hidden');\n                input.focus();\n            }\n\n            /**\n             * 入力欄から指定されたテキストまたは数式が物理演算（初速・重力・回転・壁バウンド）で\n             * ポーンとリアルに飛び出す汎用関数\n             * @param {string} text - 表示するテキストまたはLaTeX数式\n             * @param {Object} [options] - オプション設定（isMath: KaTeXで数式レンダリングするか, title: 公式名）\n             */\n            function spawnPopupText(text, options = {}) {\n                const badge = document.createElement('div');\n                const textColorClass = isLightMode\n                    ? 'text-zinc-900 drop-shadow-[0_2px_6px_rgba(0,0,0,0.2)]'\n                    : 'text-white drop-shadow-[0_2px_8px_rgba(255,255,255,0.5)]';\n                badge.className = `pop-nine-badge ${textColorClass} font-semibold text-base sm:text-lg tracking-wider`;\n\n                if (options.isMath && window.katex) {\n                    const mathColorClass = isLightMode\n                        ? 'text-zinc-900 drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]'\n                        : 'text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.6)]';\n                    badge.className = `pop-nine-badge ${mathColorClass} flex flex-col items-center gap-1`;\n                    if (options.title) {\n                        const titleEl = document.createElement('div');\n                        titleEl.textContent = options.title;\n                        titleEl.className = isLightMode\n                            ? 'text-xs sm:text-sm text-zinc-600 font-normal tracking-normal'\n                            : 'text-xs sm:text-sm text-zinc-300 font-normal tracking-normal';\n                        badge.appendChild(titleEl);\n                    }\n                    const mathEl = document.createElement('div');\n                    mathEl.className = 'text-sm sm:text-base';\n                    katex.render(text, mathEl, { throwOnError: false, displayMode: false });\n                    badge.appendChild(mathEl);\n                } else {\n                    badge.textContent = text;\n                }\n\n                document.body.appendChild(badge);\n\n                // 入力欄の画面上の絶対座標を取得し、中央上部付近を発射地点にする\n                const rect = inputWrapper.getBoundingClientRect();\n                const badgeRect = badge.getBoundingClientRect();\n\n                let x = rect.left + rect.width / 2 - badgeRect.width / 2;\n                let y = rect.top + rect.height / 2 - badgeRect.height / 2;\n\n                // 物理パラメータ（単位: px/秒, px/秒², 度/秒）\n                // 読み取りやすいよう緩やかな初速・重力・回転速度に設定\n                let vx = (Math.random() - 0.5) * 200;       // 左右の初速 (-100 〜 +100 px/s)\n                let vy = -(260 + Math.random() * 80);       // 上向きの初速 (-260 〜 -340 px/s)\n                const gravity = 460;                        // 緩やかな重力加速度 (px/s²)\n                const restitution = 0.65;                   // 壁に当たった時の反発係数\n                const airDrag = 0.992;                      // 空気抵抗による緩やかな減衰\n\n                // 回転パラメータ（初速の横方向に連動したゆっくりとしたスピン）\n                let angle = (Math.random() - 0.5) * 10;\n                let angularVelocity = (vx * 0.25) + (Math.random() - 0.5) * 35;\n\n                // 初期スケール（飛び出した瞬間の「ポンッ」という弾み感）\n                let scale = 0.5;\n                let lastTime = performance.now();\n                const maxLifeTime = 3.4; // ゆっくり読めるよう表示時間を長めに設定（秒）\n                let elapsed = 0;\n\n                function physicsStep(now) {\n                    // フレーム間の経過時間（秒）。タブ切り替え時の暴走防止のため上限を設定\n                    const dt = Math.min((now - lastTime) / 1000, 0.05);\n                    lastTime = now;\n                    elapsed += dt;\n\n                    // 速度の更新（重力と空気抵抗）\n                    vy += gravity * dt;\n                    vx *= Math.pow(airDrag, dt * 60);\n                    vy *= Math.pow(airDrag, dt * 60);\n\n                    // 位置と角度の更新\n                    x += vx * dt;\n                    y += vy * dt;\n                    angle += angularVelocity * dt;\n\n                    // 飛び出し直後に等倍(1.0)へ膨らむスプリング補間\n                    scale += (1.0 - scale) * Math.min(1, dt * 14);\n\n                    // 画面の左右端での物理反射（バウンド）\n                    const maxX = window.innerWidth - badgeRect.width;\n                    if (x \u003c= 0) {\n                        x = 0;\n                        vx = Math.abs(vx) * restitution;\n                        angularVelocity = -angularVelocity * 0.8;\n                    } else if (x >= maxX) {\n                        x = maxX;\n                        vx = -Math.abs(vx) * restitution;\n                        angularVelocity = -angularVelocity * 0.8;\n                    }\n\n                    // 寿命の終盤で自然にフェードアウト\n                    let opacity = 1;\n                    if (elapsed > maxLifeTime - 0.5) {\n                        opacity = Math.max(0, (maxLifeTime - elapsed) / 0.5);\n                    }\n\n                    badge.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;\n                    badge.style.opacity = opacity;\n\n                    // 画面下端より十分下に落ちたか、寿命を迎えたら破棄\n                    if (y > window.innerHeight + 100 || elapsed >= maxLifeTime) {\n                        badge.remove();\n                    } else {\n                        requestAnimationFrame(physicsStep);\n                    }\n                }\n\n                // 最初のフレームを即時反映してアニメーション開始\n                badge.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;\n                requestAnimationFrame(physicsStep);\n            }\n\n            /**\n             * 「あああ」「11111」「12345」「qwerty」などのふざけた入力（適当な連打・連番）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isNonsenseInput(str) {\n                // 1. 同じ文字の3回以上の連続（例: \"あああ\", \"aaaaa\", \"1111111\", \"www\"）\n                // ※正解ワード（password, wrong, again, again later, no）には3連続文字は含まれない\n                if (/(.)\\1{2,}/.test(str)) {\n                    return true;\n                }\n\n                // 2. よくある連番・キーボード配列の適当打ち（3文字以上）\n                const sequences = [\n                    '01234567890',\n                    '9876543210',\n                    'abcdefghijklmnopqrstuvwxyz',\n                    'zyxwvutsrqponmlkjihgfedcba',\n                    'qwertyuiop',\n                    'asdfghjkl',\n                    'zxcvbnm',\n                    'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん',\n                    'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'\n                ];\n\n                if (str.length >= 3) {\n                    for (const seq of sequences) {\n                        if (seq.includes(str)) {\n                            return true;\n                        }\n                    }\n                }\n\n                return false;\n            }\n\n            /**\n             * 入力文字列に絵文字が含まれているかどうかを判定する関数\n             * @param {string} str - 入力文字列\n             * @returns {boolean}\n             */\n            function containsEmoji(str) {\n                // Unicodeプロパティエスケープで絵文字（Extended_Pictographic / Emoji_Presentation）を検出\n                // ※数字や記号（#や*など）単体を誤検出しないよう、絵文字表現を持つ文字を対象とする\n                return /\\p{Extended_Pictographic}/u.test(str);\n            }\n\n            /**\n             * 入力文字列がメールアドレス（@gmail.com や ec.ed.jp などのドメイン形式）かどうかを判定する関数\n             * @param {string} str - 入力文字列\n             * @returns {boolean}\n             */\n            function isEmailInput(str) {\n                // 一般的なメールアドレス形式（local@domain.tld）の正規表現\n                const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n                return emailRegex.test(str);\n            }\n\n            /**\n             * 入力文字列が円周率（「3.14」「3.141592...」「pi」「π」など）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isPiInput(str) {\n                if (str === 'pi' || str === 'π' || str === '円周率') {\n                    return true;\n                }\n                // \"3.14\" から始まり、実際の円周率の桁（3.14159265358979323846...）と一致するか判定\n                const piDigits = '3.14159265358979323846264338327950288419716939937510';\n                if (str.startsWith('3.14') && piDigits.startsWith(str)) {\n                    return true;\n                }\n                return false;\n            }\n\n            /**\n             * 5つの円周率公式からランダムに1つ選んで飛び出させる関数\n             */\n            function spawnRandomPiFormula() {\n                const piFormulas = [\n                    {\n                        title: 'オイラーによる級数',\n                        latex: '\\\\pi = 3 + \\\\frac{3}{4 \\\\times 6} + \\\\frac{3 \\\\times 5}{4 \\\\times 6 \\\\times 8 \\\\times 10} + \\\\cdots = \\\\sum_{n=0}^{\\\\infty} \\\\frac{3 \\\\cdot (2n)!}{4^n (n!)^2 (2n+1)}'\n                    },\n                    {\n                        title: 'ライプニッツの公式',\n                        latex: '\\\\pi = \\\\frac{4}{1} - \\\\frac{4}{3} + \\\\frac{4}{5} - \\\\frac{4}{7} + \\\\frac{4}{9} - \\\\cdots = \\\\sum_{n=0}^{\\\\infty} \\\\frac{4(-1)^n}{2n+1}'\n                    },\n                    {\n                        title: 'ニラカンタの級数',\n                        latex: '\\\\pi = 3 + \\\\frac{4}{2 \\\\times 3 \\\\times 4} - \\\\frac{4}{4 \\\\times 5 \\\\times 6} + \\\\cdots = 3 + \\\\sum_{n=1}^{\\\\infty} \\\\frac{4(-1)^{n-1}}{2n(2n+1)(2n+2)}'\n                    },\n                    {\n                        title: 'BBP公式',\n                        latex: '\\\\pi = \\\\sum_{n=0}^{\\\\infty} \\\\frac{1}{16^n} \\\\left( \\\\frac{4}{8n+1} - \\\\frac{2}{8n+4} - \\\\frac{1}{8n+5} - \\\\frac{1}{8n+6} \\\\right)'\n                    },\n                    {\n                        title: 'ファビニャーの公式',\n                        latex: '\\\\pi = \\\\sum_{n=1}^{\\\\infty} \\\\frac{n \\\\cdot 2^n}{(2n)! / (n!)^2} = \\\\sum_{n=1}^{\\\\infty} \\\\frac{n \\\\cdot 2^n}{\\\\binom{2n}{n}}'\n                    }\n                ];\n\n                const selected = piFormulas[Math.floor(Math.random() * piFormulas.length)];\n                spawnPopupText(selected.latex, { isMath: true });\n            }\n\n            /**\n             * 入力文字列がネイピア数（「e」「2.71」「2,71」「2.71828...」「ネイピア数」など）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isNapierInput(str) {\n                if (str === 'e' || str === 'ネイピア数' || str === '自然対数の底') {\n                    return true;\n                }\n                // カンマ区切り（\"2,71\"など）も小数点（\"2.71\"）として正規化\n                const normalized = str.replace(',', '.');\n                const eDigits = '2.71828182845904523536028747135266249775724709369995';\n                if (normalized.startsWith('2.71') && eDigits.startsWith(normalized)) {\n                    return true;\n                }\n                return false;\n            }\n\n            /**\n             * print(\"text\") または print('text') の形式から表示テキストを抽出する関数\n             * @param {string} rawStr - トリム済みの元の入力文字列（大文字小文字を保持）\n             * @returns {string|null} - 抽出されたテキスト（一致しない場合はnull）\n             */\n            function extractPrintContent(rawStr) {\n                const match = rawStr.match(/^print\\s*\\(\\s*([\"'])(.*)\\1\\s*\\)$/i);\n                return match ? match[2] : null;\n            }\n\n            /**\n             * メッセージエリアを更新する関数\n             * @param {number} step - 遷移先のステップ番号\n             */\n            function updateStepMessage(step) {\n                messageArea.classList.remove('animate-fade-in');\n                void messageArea.offsetWidth;\n                messageArea.classList.add('animate-fade-in');\n\n                switch (step) {\n                    case 1:\n                        messageArea.textContent = 'password is wrong.';\n                        break;\n                    case 2:\n                        messageArea.textContent = 'try again.';\n                        break;\n                    case 3:\n                        messageArea.textContent = 'try again later.';\n                        break;\n                    case 4:\n                        // 「here」のみ下線付きでクリック可能な要素として構築\n                        messageArea.innerHTML = 'Is there a problem?If so, please click \u003cspan id=\"reset-link\" class=\"underline cursor-pointer hover:text-red-400 transition-colors\">here\u003c/span>.';\n                        \n                        // 「here」クリック時のリセットイベント登録\n                        const resetLink = document.getElementById('reset-link');\n                        if (resetLink) {\n                            resetLink.addEventListener('click', (e) => {\n                                e.preventDefault();\n                                resetGame();\n                            });\n                        }\n                        break;\n                    default:\n                        messageArea.innerHTML = '';\n                        break;\n                }\n            }\n\n            /**\n             * ゲームクリア画面を表示する関数\n             */\n            function showGameClear() {\n                gameScreen.classList.add('hidden');\n                clearScreen.classList.remove('hidden');\n                clearScreen.classList.add('flex');\n            }\n\n            /**\n             * フォーム送信（Enterキーまたはボタン押下）時の判定処理\n             */\n            form.addEventListener('submit', (e) => {\n                e.preventDefault();\n\n                // 画面揺れ演出中は入力を受け付けない\n                if (isGlitching) return;\n\n                // 元の入力文字列（大文字・小文字を保持。print(\"...\") などの表示用）\n                const rawInput = input.value.trim();\n                // 小文字に統一した判定用文字列（大文字・小文字を区別しない）\n                const userInput = rawInput.toLowerCase();\n\n                // 入力欄をクリアし、フォーカスを維持\n                input.value = '';\n                input.focus();\n\n                // 裏技コマンド: \"function showGameClear()\"（セミコロンやスペースの揺れにも対応）\n                if (/^function\\s+showgameclear\\s*\\(\\s*\\)\\s*;?$/i.test(rawInput)) {\n                    isGlitching = true;\n                    justKiddingFlag = false;\n                    document.body.classList.remove('animate-screen-shake');\n                    void document.body.offsetWidth;\n                    document.body.classList.add('animate-screen-shake');\n\n                    setTimeout(() => {\n                        document.body.classList.remove('animate-screen-shake');\n                        isGlitching = false;\n                        showGameClear();\n                    }, 1000);\n                    return;\n                }\n\n                // 空文字の場合はカウントを増やし、5回達したら「so?」を飛び出させる\n                if (!userInput) {\n                    emptySubmitCount++;\n                    triggerShake();\n                    if (emptySubmitCount >= 5) {\n                        emptySubmitCount = 0;\n                        spawnPopupText(\"so?\");\n                    }\n                    return;\n                }\n\n                // 何か文字が入力されたら空欄カウンターをリセット\n                emptySubmitCount = 0;\n\n                // ライトモード切り替えコマンドの判定\n                const lightKeywords = ['light', 'light mode', 'lightmode', 'ライトモード', '明るくして', '明るく', '白い', '白くして'];\n                if (lightKeywords.includes(userInput)) {\n                    justKiddingFlag = false;\n                    setTheme(true);\n                    return;\n                }\n\n                // ダークモード切り替えコマンドの判定\n                const darkKeywords = ['dark', 'dark mode', 'darkmode', 'ダークモード', '暗くして', '暗く', '黒い', '黒くして'];\n                if (darkKeywords.includes(userInput)) {\n                    justKiddingFlag = false;\n                    setTheme(false);\n                    return;\n                }\n\n                // print(\"text\") の形式が入力された場合、括弧内のテキストをそのまま飛び出させる\n                const printContent = extractPrintContent(rawInput);\n                if (printContent !== null) {\n                    justKiddingFlag = false;\n                    if (printContent.length > 0) {\n                        spawnPopupText(printContent);\n                    }\n                    return;\n                }\n\n                // 絵文字が含まれている場合の判定\n                if (containsEmoji(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText(\"out of the question.\");\n                    return;\n                }\n\n                // メールアドレス（@gmail.com や ec.ed.jp など）が入力された場合の判定\n                if (isEmailInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText(\"Did you see the sentence above?\");\n                    return;\n                }\n\n                // 円周率（「3.14」「3.141592...」「pi」「π」など）が入力された場合の判定\n                if (isPiInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnRandomPiFormula();\n                    return;\n                }\n\n                // ネイピア数（「e」「2.71」「2,71」「2.71828...」など）が入力された場合の判定\n                if (isNapierInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText('e = \\\\sum_{k=0}^{\\\\infty} \\\\frac{1}{k!}', { isMath: true });\n                    return;\n                }\n\n                // 直前に「Are you kidding me?」が出ていた場合の返答判定（「jk」「yes」「no」）\n                if (justKiddingFlag) {\n                    justKiddingFlag = false; // 一度判定したらフラグをリセット\n                    if (['jk', 'yes', 'no'].includes(userInput)) {\n                        spawnPopupText(\"i see\");\n                        return;\n                    }\n                }\n\n                // ヘルプ系ワード（「助けて」「わからない」「help」）が含まれているかの判定\n                const helpKeywords = ['助けて', 'わからない', 'help'];\n                const hasHelpKeyword = helpKeywords.some(keyword => userInput.includes(keyword));\n\n                if (hasHelpKeyword) {\n                    // 進行状態やエラーメッセージは変えず、ポップアップのみ発生させる\n                    spawnPopupText(\"You're a ⑨\");\n                    return;\n                }\n\n                // 「知らない」系ワード（「idk」「i don't know」「知らない」など）の判定\n                const dunnoKeywords = ['idk', \"i don't know\", 'i dont know', '知らない', 'しらない', '知らん', 'しらん'];\n                const hasDunnoKeyword = dunnoKeywords.some(keyword => userInput.includes(keyword));\n\n                if (hasDunnoKeyword) {\n                    spawnPopupText(\"Think for yourself.\");\n                    return;\n                }\n\n                // 「日本語で話して」系ワード（「japanese」「日本語」「にほんご」など）の判定\n                const japaneseKeywords = ['japanese', '日本語', 'にほんご', 'ニホンゴ'];\n                const hasJapaneseKeyword = japaneseKeywords.some(keyword => userInput.includes(keyword));\n\n                if (hasJapaneseKeyword) {\n                    spawnPopupText(\"日本語は知らない\");\n                    return;\n                }\n\n                // 「game clear」や「clear」などの安易なクリアワード入力の判定\n                if (userInput === 'game clear' || userInput === 'gameclear' || userInput === 'clear') {\n                    spawnPopupText(\"It’s not that simple :)\");\n                    return;\n                }\n\n                // 心配・確認系の問いかけ（「Is there a problem?」「Are you OK?」「大丈夫？」など）の判定\n                const concernKeywords = [\n                    'is there a problem',\n                    'is there a problem?',\n                    'are you ok',\n                    'are you ok?',\n                    'are you okay',\n                    'are you okay?',\n                    'you ok',\n                    'you ok?',\n                    '大丈夫',\n                    'だいじょうぶ',\n                    '問題ある',\n                    '問題あります',\n                    '問題ない',\n                    '問題ありません',\n                    '平気'\n                ];\n                const hasConcernKeyword = concernKeywords.some(keyword => userInput.includes(keyword));\n                // ※ただし問題文丸ごとコピペ（\"is there a problem?if so, please click here\"）は下の「What are you doing?」判定を優先させる\n                if (hasConcernKeyword && !userInput.includes('click here')) {\n                    spawnPopupText(\"no problem\");\n                    return;\n                }\n\n                // 問題文やヒントメッセージがそのまま入力された場合の判定\n                const promptSentences = [\n                    'enter password',\n                    'enter password.',\n                    'password is wrong',\n                    'password is wrong.',\n                    'try again',\n                    'try again.',\n                    'try again later',\n                    'try again later.',\n                    'is there a problem?if so, please click here',\n                    'is there a problem?if so, please click here.',\n                    'is there a problem? if so, please click here',\n                    'is there a problem? if so, please click here.'\n                ];\n                if (promptSentences.includes(userInput)) {\n                    spawnPopupText(\"What are you doing?\");\n                    return;\n                }\n\n                // ふざけた入力（「あああ」「12345」「aaaaa」「1111111」など）の判定\n                if (isNonsenseInput(userInput)) {\n                    justKiddingFlag = true; // 直後判定用のフラグを立てる\n                    spawnPopupText(\"Are you kidding me?\");\n                    return;\n                }\n\n                // 各ステップごとの正解判定\n                if (currentStep === 0 && userInput === 'password') {\n                    currentStep = 1;\n                    updateStepMessage(1);\n                } else if (currentStep === 1 && userInput === 'wrong') {\n                    currentStep = 2;\n                    updateStepMessage(2);\n                } else if (currentStep === 2 && userInput === 'again') {\n                    currentStep = 3;\n                    updateStepMessage(3);\n                } else if (currentStep === 3 && userInput === 'again later') {\n                    currentStep = 4;\n                    updateStepMessage(4);\n                } else if (currentStep === 4 && userInput === 'no') {\n                    // 最終ステップで「no」が入力された場合のみクリア\n                    showGameClear();\n                } else {\n                    // 指定されたキーワード以外が入力された場合は進行せず、揺れアニメーションで不正解を示す\n                    // ※初期状態で間違えた場合は進行しないためクリア不可\n                    triggerShake();\n                }\n            });\n\n            // クリア画面の「Play Again」ボタン\n            replayBtn.addEventListener('click', resetGame);\n        });\n    \u003c/script>\n\u003c/body>\n\u003c/html>";
+  frame.srcdoc = "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"ja\"\u003e\n\u003chead\u003e\n    \u003cmeta charset=\"UTF-8\"\u003e\n    \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"\u003e\n    \u003ctitle\u003eEnter password.\u003c/title\u003e\n    \u003c!-- Tailwind CSSの読み込み --\u003e\n    \u003cscript src=\"https://cdn.tailwindcss.com\"\u003e\u003c/script\u003e\n    \u003c!-- Google Fonts (ミステリアスな雰囲気に合う等幅フォントとサンセリフ体) --\u003e\n    \u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\"\u003e\n    \u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin\u003e\n    \u003clink href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600\u0026family=JetBrains+Mono:wght@400;600\u0026display=swap\" rel=\"stylesheet\"\u003e\n    \u003c!-- KaTeX（円周率の数式を綺麗にレンダリングするため） --\u003e\n    \u003clink rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\"\u003e\n    \u003cscript defer src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\"\u003e\u003c/script\u003e\n    \u003cstyle\u003e\n        /* カスタムアニメーションとフォント設定 */\n        body {\n            font-family: 'JetBrains Mono', 'Inter', monospace;\n            background-color: #09090b; /* 深い黒背景 */\n            color: #f4f4f5;\n            user-select: none; /* 謎解き要素として不要なテキスト選択を抑制（入力欄は除く） */\n            transition: background-color 0.4s ease, color 0.4s ease;\n        }\n\n        /* ライトモード時の背景色と文字色 */\n        body.light-mode {\n            background-color: #f4f4f5;\n            color: #18181b;\n        }\n\n        input {\n            user-select: text;\n        }\n\n        /* 不正解時の微細な横揺れアニメーション */\n        @keyframes shake {\n            0%, 100% { transform: translateX(0); }\n            20% { transform: translateX(-6px); }\n            40% { transform: translateX(6px); }\n            60% { transform: translateX(-4px); }\n            80% { transform: translateX(4px); }\n        }\n\n        .animate-shake {\n            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;\n        }\n\n        /* 裏技発動時の画面全体の1秒間激しい揺れアニメーション（高速かつ徐々に振幅が増大） */\n        @keyframes screenShake {\n            0%   { transform: translate(0, 0) rotate(0deg); }\n            4%   { transform: translate(-1px, 1px) rotate(-0.1deg); }\n            8%   { transform: translate(2px, -1px) rotate(0.1deg); }\n            12%  { transform: translate(-2px, -2px) rotate(-0.15deg); }\n            16%  { transform: translate(3px, 2px) rotate(0.15deg); }\n            20%  { transform: translate(-3px, 1px) rotate(-0.2deg); }\n            24%  { transform: translate(4px, -3px) rotate(0.2deg); }\n            28%  { transform: translate(-5px, 2px) rotate(-0.25deg); }\n            32%  { transform: translate(5px, -2px) rotate(0.25deg); }\n            36%  { transform: translate(-6px, -4px) rotate(-0.3deg); }\n            40%  { transform: translate(7px, 4px) rotate(0.3deg); }\n            44%  { transform: translate(-7px, 3px) rotate(-0.35deg); }\n            48%  { transform: translate(8px, -5px) rotate(0.35deg); }\n            52%  { transform: translate(-9px, 5px) rotate(-0.45deg); }\n            56%  { transform: translate(10px, -4px) rotate(0.45deg); }\n            60%  { transform: translate(-11px, -6px) rotate(-0.5deg); }\n            64%  { transform: translate(12px, 6px) rotate(0.5deg); }\n            68%  { transform: translate(-13px, 7px) rotate(-0.6deg); }\n            72%  { transform: translate(14px, -7px) rotate(0.6deg); }\n            76%  { transform: translate(-15px, -8px) rotate(-0.7deg); }\n            80%  { transform: translate(16px, 8px) rotate(0.7deg); }\n            84%  { transform: translate(-17px, 9px) rotate(-0.8deg); }\n            88%  { transform: translate(18px, -9px) rotate(0.8deg); }\n            92%  { transform: translate(-19px, -10px) rotate(-0.9deg); }\n            96%  { transform: translate(20px, 10px) rotate(0.9deg); }\n            100% { transform: translate(0, 0) rotate(0deg); }\n        }\n\n        .animate-screen-shake {\n            animation: screenShake 1s linear both;\n        }\n\n        /* フェードインアニメーション */\n        @keyframes fadeIn {\n            from { opacity: 0; transform: translateY(6px); }\n            to { opacity: 1; transform: translateY(0); }\n        }\n\n        .animate-fade-in {\n            animation: fadeIn 0.4s ease-out forwards;\n        }\n\n        /* 物理演算で制御する「You're a ⑨」バッジのベーススタイル */\n        .pop-nine-badge {\n            position: fixed;\n            left: 0;\n            top: 0;\n            pointer-events: none;\n            white-space: nowrap;\n            z-index: 50;\n            will-change: transform, opacity;\n        }\n    \u003c/style\u003e\n\n        /* オフライン時のための軽量ユーティリティCSS（Tailwind CDNがなくてもプレイ可能） */\n        *, *::before, *::after { box-sizing: border-box; }\n        html, body { min-height: 100%; margin: 0; }\n        body.min-h-screen { min-height: 100vh; }\n        body.flex, .flex { display: flex; }\n        .flex-col { flex-direction: column; }\n        .items-center { align-items: center; }\n        .justify-center { justify-content: center; }\n        .w-full { width: 100%; }\n        .max-w-md { max-width: 28rem; }\n        .relative { position: relative; }\n        .overflow-hidden { overflow: hidden; }\n        .text-center { text-align: center; }\n        .hidden { display: none !important; }\n        .p-4 { padding: 1rem; }\n        .p-8 { padding: 2rem; }\n        .px-2 { padding-left: .5rem; padding-right: .5rem; }\n        .px-4 { padding-left: 1rem; padding-right: 1rem; }\n        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }\n        .py-2\\.5 { padding-top: .625rem; padding-bottom: .625rem; }\n        .py-3 { padding-top: .75rem; padding-bottom: .75rem; }\n        .gap-3 { gap: .75rem; }\n        .min-h-\\[3\\.5rem\\] { min-height: 3.5rem; }\n        .mt-6 { margin-top: 1.5rem; }\n        .mb-3 { margin-bottom: .75rem; }\n        .mb-6 { margin-bottom: 1.5rem; }\n        .rounded-lg { border-radius: .5rem; }\n        .rounded-2xl { border-radius: 1rem; }\n        .border { border-width: 1px; border-style: solid; }\n        .border-zinc-700 { border-color: #3f3f46; }\n        .border-emerald-500\\/30 { border-color: rgba(16,185,129,.3); }\n        .bg-zinc-900 { background-color: #18181b; }\n        .bg-zinc-900\\/90 { background-color: rgba(24,24,27,.9); }\n        .bg-zinc-800 { background-color: #27272a; }\n        .bg-emerald-950\\/10 { background-color: rgba(2,44,34,.1); }\n        .text-zinc-100 { color: #f4f4f5; }\n        .text-zinc-200 { color: #e4e4e7; }\n        .text-zinc-300 { color: #d4d4d8; }\n        .text-emerald-400 { color: #34d399; }\n        .text-emerald-400\\/80 { color: rgba(52,211,153,.8); }\n        .text-red-500 { color: #ef4444; }\n        .text-xs { font-size: .75rem; line-height: 1rem; }\n        .text-sm { font-size: .875rem; line-height: 1.25rem; }\n        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }\n        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }\n        .font-normal { font-weight: 400; }\n        .font-semibold { font-weight: 600; }\n        .leading-relaxed { line-height: 1.625; }\n        .tracking-wide { letter-spacing: .025em; }\n        .tracking-wider { letter-spacing: .05em; }\n        .tracking-widest { letter-spacing: .1em; }\n        .tracking-\\[0\\.3em\\] { letter-spacing: .3em; }\n        .uppercase { text-transform: uppercase; }\n        .underline { text-decoration: underline; }\n        .cursor-pointer { cursor: pointer; }\n        .transition-colors { transition: color .3s, background-color .3s, border-color .3s; }\n        .transition-opacity { transition: opacity .5s; }\n        .duration-300 { transition-duration: .3s; }\n        .duration-500 { transition-duration: .5s; }\n        button, input { font: inherit; }\n        button { cursor: pointer; }\n        input { min-width: 0; }\n        #password-input { border: 1px solid #3f3f46; border-radius: .5rem; background: rgba(24,24,27,.9); color: #f4f4f5; }\n        #submit-btn { border: 1px solid #3f3f46; border-radius: .5rem; background: #27272a; color: #e4e4e7; }\n        #replay-btn { border: 1px solid #3f3f46; border-radius: .5rem; background: #18181b; color: #d4d4d8; }\n        @media (min-width: 640px) {\n          .sm\\:flex-row { flex-direction: row; }\n          .sm\\:w-64 { width: 16rem; }\n          .sm\\:w-auto { width: auto; }\n          .sm\\:text-2xl { font-size: 1.5rem; line-height: 2rem; }\n          .sm\\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }\n          .sm\\:text-base { font-size: 1rem; line-height: 1.5rem; }\n          .sm\\:text-left { text-align: left; }\n        }\n\n\n    \u003cstyle\u003e\n      /* CDNのCSSが取得できないオフライン時にも遊べるための最小スタイル */\n      body { box-sizing:border-box; width:100%; min-height:100vh; margin:0; }\n      *, *::before, *::after { box-sizing:border-box; }\n      main { width:100%; max-width:448px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }\n      #game-screen { width:100%; display:flex; flex-direction:column; align-items:center; }\n      #prompt-text { color:inherit; font-size:clamp(20px,5vw,26px); letter-spacing:.08em; font-weight:400; margin:0 0 24px; }\n      #password-form { width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }\n      #input-wrapper { position:relative; width:100%; max-width:256px; }\n      #password-input { width:100%; padding:12px 16px; background:rgba(24,24,27,.95); border:1px solid #3f3f46; border-radius:9px; color:#f4f4f5; text-align:center; letter-spacing:.12em; outline:none; }\n      #password-input:focus { border-color:#a1a1aa; box-shadow:0 0 0 1px #a1a1aa; }\n      #submit-btn, #replay-btn { padding:11px 22px; background:#27272a; color:#e4e4e7; border:1px solid #3f3f46; border-radius:9px; cursor:pointer; }\n      #message-area { min-height:3.5rem; margin-top:24px; color:#ef4444; font-size:14px; line-height:1.7; }\n      #clear-screen { width:100%; align-items:center; justify-content:center; }\n      #clear-card { padding:32px; border:1px solid rgba(16,185,129,.35); border-radius:18px; background:rgba(6,78,59,.12); }\n      .hidden { display:none !important; }\n      .flex { display:flex; }\n      .pop-nine-badge { position:fixed; left:0; top:0; pointer-events:none; white-space:nowrap; z-index:50; }\n      @media (min-width:640px) { #password-form { flex-direction:row; } #input-wrapper { width:256px; } }\n      body.light-mode #password-input { background:#fff; color:#18181b; border-color:#d4d4d8; }\n      body.light-mode #submit-btn, body.light-mode #replay-btn { background:#e4e4e7; color:#27272a; border-color:#d4d4d8; }\n    \u003c/style\u003e\n\u003c/head\u003e\n\u003cbody class=\"min-h-screen flex items-center justify-center p-4 overflow-hidden\"\u003e\n\n    \u003c!-- メインコンテナ（画面中央配置） --\u003e\n    \u003cmain class=\"w-full max-w-md flex flex-col items-center justify-center text-center\"\u003e\n\n        \u003c!-- ゲームプレイ画面 --\u003e\n        \u003cdiv id=\"game-screen\" class=\"w-full flex flex-col items-center transition-opacity duration-500\"\u003e\n            \n            \u003c!-- 上部プロンプト（要件通り「Enter password.」のみ） --\u003e\n            \u003ch1 id=\"prompt-text\" class=\"text-xl sm:text-2xl tracking-wider font-normal text-zinc-100 mb-6 transition-colors duration-300\"\u003e\n                Enter password.\n            \u003c/h1\u003e\n\n            \u003c!-- パスワード入力フォーム --\u003e\n            \u003cform id=\"password-form\" class=\"w-full flex flex-col sm:flex-row items-center justify-center gap-3\" autocomplete=\"off\"\u003e\n                \u003c!-- ポップアップ基準位置用のラッパー --\u003e\n                \u003cdiv id=\"input-wrapper\" class=\"relative w-full sm:w-64\"\u003e\n                    \u003cinput \n                        type=\"text\" \n                        id=\"password-input\" \n                        aria-label=\"Password input\"\n                        autofocus\n                        spellcheck=\"false\"\n                        class=\"w-full px-4 py-3 bg-zinc-900/90 border border-zinc-700 rounded-lg text-zinc-100 text-center sm:text-left tracking-widest focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-colors\"\n                    \u003e\n                \u003c/div\u003e\n                \u003cbutton \n                    id=\"submit-btn\"\n                    type=\"submit\" \n                    class=\"w-full sm:w-auto px-6 py-3 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-200 border border-zinc-700 rounded-lg text-sm tracking-wider transition-colors cursor-pointer\"\n                \u003e\n                    ENTER\n                \u003c/button\u003e\n            \u003c/form\u003e\n\n            \u003c!-- システムメッセージ（赤文字表示エリア） --\u003e\n            \u003cdiv class=\"min-h-[3.5rem] mt-6 flex items-center justify-center px-2\"\u003e\n                \u003cp id=\"message-area\" class=\"text-red-500 text-sm sm:text-base tracking-wide leading-relaxed\"\u003e\u003c/p\u003e\n            \u003c/div\u003e\n\n        \u003c/div\u003e\n\n        \u003c!-- ゲームクリア画面（初期状態では非表示） --\u003e\n        \u003cdiv id=\"clear-screen\" class=\"hidden w-full flex-col items-center justify-center animate-fade-in\"\u003e\n            \u003cdiv id=\"clear-card\" class=\"p-8 rounded-2xl border border-emerald-500/30 bg-emerald-950/10 backdrop-blur-sm transition-colors duration-300\"\u003e\n                \u003cp class=\"text-xs tracking-[0.3em] text-emerald-400/80 uppercase mb-3\"\u003eAccess Granted\u003c/p\u003e\n                \u003ch2 class=\"text-3xl sm:text-4xl font-semibold tracking-widest text-emerald-400 mb-6\"\u003e\n                    GAME CLEAR!\n                \u003c/h2\u003e\n                \u003cbutton \n                    id=\"replay-btn\" \n                    type=\"button\"\n                    class=\"px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-lg text-xs tracking-widest uppercase transition-colors cursor-pointer\"\n                \u003e\n                    Play Again\n                \u003c/button\u003e\n            \u003c/div\u003e\n        \u003c/div\u003e\n\n    \u003c/main\u003e\n\n    \u003cscript\u003e\n        /**\n         * パスワード謎解きゲームの制御スクリプト\n         * \n         * ステップ進行仕様:\n         * Step 0: 初期状態（メッセージなし） -\u003e 正解入力: \"password\"\n         * Step 1: \"password is wrong.\" -\u003e 正解入力: \"wrong\"\n         * Step 2: \"try again.\" -\u003e 正解入力: \"again\"\n         * Step 3: \"try again later.\" -\u003e 正解入力: \"again later\"\n         * Step 4: \"Is there a problem?If so, please click here\" -\u003e 正解入力: \"no\" -\u003e クリア\n         */\n        document.addEventListener('DOMContentLoaded', () =\u003e {\n            // DOM要素の取得\n            const gameScreen = document.getElementById('game-screen');\n            const clearScreen = document.getElementById('clear-screen');\n            const clearCard = document.getElementById('clear-card');\n            const promptText = document.getElementById('prompt-text');\n            const form = document.getElementById('password-form');\n            const inputWrapper = document.getElementById('input-wrapper');\n            const input = document.getElementById('password-input');\n            const submitBtn = document.getElementById('submit-btn');\n            const messageArea = document.getElementById('message-area');\n            const replayBtn = document.getElementById('replay-btn');\n\n            // 現在のステップ状態（0〜4）\n            let currentStep = 0;\n\n            // 現在のテーマ状態（false: ダークモード, true: ライトモード）\n            let isLightMode = false;\n\n            // 直前に「Are you kidding me?」が発火したかどうかのフラグ\n            let justKiddingFlag = false;\n\n            // 空欄のまま連続で決定された回数のカウンター\n            let emptySubmitCount = 0;\n\n            // 裏技演出中（画面揺れ中）の二重送信防止フラグ\n            let isGlitching = false;\n\n            /**\n             * 入力欄を微細に横揺れさせるアニメーションを実行する関数\n             */\n            function triggerShake() {\n                input.classList.remove('animate-shake');\n                void input.offsetWidth;\n                input.classList.add('animate-shake');\n            }\n\n            /**\n             * ゲームを初期状態にリセットする関数\n             */\n            function resetGame() {\n                currentStep = 0;\n                justKiddingFlag = false;\n                emptySubmitCount = 0;\n                isGlitching = false;\n                document.body.classList.remove('animate-screen-shake');\n                messageArea.innerHTML = '';\n                input.value = '';\n                clearScreen.classList.add('hidden');\n                clearScreen.classList.remove('flex');\n                gameScreen.classList.remove('hidden');\n                input.focus();\n            }\n\n            /**\n             * 入力欄から指定されたテキストまたは数式が物理演算（初速・重力・回転・壁バウンド）で\n             * ポーンとリアルに飛び出す汎用関数\n             * @param {string} text - 表示するテキストまたはLaTeX数式\n             * @param {Object} [options] - オプション設定（isMath: KaTeXで数式レンダリングするか, title: 公式名）\n             */\n            function spawnPopupText(text, options = {}) {\n                const badge = document.createElement('div');\n                const textColorClass = isLightMode\n                    ? 'text-zinc-900 drop-shadow-[0_2px_6px_rgba(0,0,0,0.2)]'\n                    : 'text-white drop-shadow-[0_2px_8px_rgba(255,255,255,0.5)]';\n                badge.className = `pop-nine-badge ${textColorClass} font-semibold text-base sm:text-lg tracking-wider`;\n\n                if (options.isMath \u0026\u0026 window.katex) {\n                    const mathColorClass = isLightMode\n                        ? 'text-zinc-900 drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]'\n                        : 'text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.6)]';\n                    badge.className = `pop-nine-badge ${mathColorClass} flex flex-col items-center gap-1`;\n                    if (options.title) {\n                        const titleEl = document.createElement('div');\n                        titleEl.textContent = options.title;\n                        titleEl.className = isLightMode\n                            ? 'text-xs sm:text-sm text-zinc-600 font-normal tracking-normal'\n                            : 'text-xs sm:text-sm text-zinc-300 font-normal tracking-normal';\n                        badge.appendChild(titleEl);\n                    }\n                    const mathEl = document.createElement('div');\n                    mathEl.className = 'text-sm sm:text-base';\n                    katex.render(text, mathEl, { throwOnError: false, displayMode: false });\n                    badge.appendChild(mathEl);\n                } else {\n                    badge.textContent = text;\n                }\n\n                document.body.appendChild(badge);\n\n                // 入力欄の画面上の絶対座標を取得し、中央上部付近を発射地点にする\n                const rect = inputWrapper.getBoundingClientRect();\n                const badgeRect = badge.getBoundingClientRect();\n\n                let x = rect.left + rect.width / 2 - badgeRect.width / 2;\n                let y = rect.top + rect.height / 2 - badgeRect.height / 2;\n\n                // 物理パラメータ（単位: px/秒, px/秒², 度/秒）\n                // 読み取りやすいよう緩やかな初速・重力・回転速度に設定\n                let vx = (Math.random() - 0.5) * 200;       // 左右の初速 (-100 〜 +100 px/s)\n                let vy = -(260 + Math.random() * 80);       // 上向きの初速 (-260 〜 -340 px/s)\n                const gravity = 460;                        // 緩やかな重力加速度 (px/s²)\n                const restitution = 0.65;                   // 壁に当たった時の反発係数\n                const airDrag = 0.992;                      // 空気抵抗による緩やかな減衰\n\n                // 回転パラメータ（初速の横方向に連動したゆっくりとしたスピン）\n                let angle = (Math.random() - 0.5) * 10;\n                let angularVelocity = (vx * 0.25) + (Math.random() - 0.5) * 35;\n\n                // 初期スケール（飛び出した瞬間の「ポンッ」という弾み感）\n                let scale = 0.5;\n                let lastTime = performance.now();\n                const maxLifeTime = 3.4; // ゆっくり読めるよう表示時間を長めに設定（秒）\n                let elapsed = 0;\n\n                function physicsStep(now) {\n                    // フレーム間の経過時間（秒）。タブ切り替え時の暴走防止のため上限を設定\n                    const dt = Math.min((now - lastTime) / 1000, 0.05);\n                    lastTime = now;\n                    elapsed += dt;\n\n                    // 速度の更新（重力と空気抵抗）\n                    vy += gravity * dt;\n                    vx *= Math.pow(airDrag, dt * 60);\n                    vy *= Math.pow(airDrag, dt * 60);\n\n                    // 位置と角度の更新\n                    x += vx * dt;\n                    y += vy * dt;\n                    angle += angularVelocity * dt;\n\n                    // 飛び出し直後に等倍(1.0)へ膨らむスプリング補間\n                    scale += (1.0 - scale) * Math.min(1, dt * 14);\n\n                    // 画面の左右端での物理反射（バウンド）\n                    const maxX = window.innerWidth - badgeRect.width;\n                    if (x \u003c= 0) {\n                        x = 0;\n                        vx = Math.abs(vx) * restitution;\n                        angularVelocity = -angularVelocity * 0.8;\n                    } else if (x \u003e= maxX) {\n                        x = maxX;\n                        vx = -Math.abs(vx) * restitution;\n                        angularVelocity = -angularVelocity * 0.8;\n                    }\n\n                    // 寿命の終盤で自然にフェードアウト\n                    let opacity = 1;\n                    if (elapsed \u003e maxLifeTime - 0.5) {\n                        opacity = Math.max(0, (maxLifeTime - elapsed) / 0.5);\n                    }\n\n                    badge.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;\n                    badge.style.opacity = opacity;\n\n                    // 画面下端より十分下に落ちたか、寿命を迎えたら破棄\n                    if (y \u003e window.innerHeight + 100 || elapsed \u003e= maxLifeTime) {\n                        badge.remove();\n                    } else {\n                        requestAnimationFrame(physicsStep);\n                    }\n                }\n\n                // 最初のフレームを即時反映してアニメーション開始\n                badge.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg) scale(${scale})`;\n                requestAnimationFrame(physicsStep);\n            }\n\n            /**\n             * 「あああ」「11111」「12345」「qwerty」などのふざけた入力（適当な連打・連番）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isNonsenseInput(str) {\n                // 1. 同じ文字の3回以上の連続（例: \"あああ\", \"aaaaa\", \"1111111\", \"www\"）\n                // ※正解ワード（password, wrong, again, again later, no）には3連続文字は含まれない\n                if (/(.)\\1{2,}/.test(str)) {\n                    return true;\n                }\n\n                // 2. よくある連番・キーボード配列の適当打ち（3文字以上）\n                const sequences = [\n                    '01234567890',\n                    '9876543210',\n                    'abcdefghijklmnopqrstuvwxyz',\n                    'zyxwvutsrqponmlkjihgfedcba',\n                    'qwertyuiop',\n                    'asdfghjkl',\n                    'zxcvbnm',\n                    'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん',\n                    'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'\n                ];\n\n                if (str.length \u003e= 3) {\n                    for (const seq of sequences) {\n                        if (seq.includes(str)) {\n                            return true;\n                        }\n                    }\n                }\n\n                return false;\n            }\n\n            /**\n             * 入力文字列に絵文字が含まれているかどうかを判定する関数\n             * @param {string} str - 入力文字列\n             * @returns {boolean}\n             */\n            function containsEmoji(str) {\n                // Unicodeプロパティエスケープで絵文字（Extended_Pictographic / Emoji_Presentation）を検出\n                // ※数字や記号（#や*など）単体を誤検出しないよう、絵文字表現を持つ文字を対象とする\n                return /\\p{Extended_Pictographic}/u.test(str);\n            }\n\n            /**\n             * 入力文字列がメールアドレス（@gmail.com や ec.ed.jp などのドメイン形式）かどうかを判定する関数\n             * @param {string} str - 入力文字列\n             * @returns {boolean}\n             */\n            function isEmailInput(str) {\n                // 一般的なメールアドレス形式（local@domain.tld）の正規表現\n                const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n                return emailRegex.test(str);\n            }\n\n            /**\n             * 入力文字列が円周率（「3.14」「3.141592...」「pi」「π」など）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isPiInput(str) {\n                if (str === 'pi' || str === 'π' || str === '円周率') {\n                    return true;\n                }\n                // \"3.14\" から始まり、実際の円周率の桁（3.14159265358979323846...）と一致するか判定\n                const piDigits = '3.14159265358979323846264338327950288419716939937510';\n                if (str.startsWith('3.14') \u0026\u0026 piDigits.startsWith(str)) {\n                    return true;\n                }\n                return false;\n            }\n\n            /**\n             * 5つの円周率公式からランダムに1つ選んで飛び出させる関数\n             */\n            function spawnRandomPiFormula() {\n                const piFormulas = [\n                    {\n                        title: 'オイラーによる級数',\n                        latex: '\\\\pi = 3 + \\\\frac{3}{4 \\\\times 6} + \\\\frac{3 \\\\times 5}{4 \\\\times 6 \\\\times 8 \\\\times 10} + \\\\cdots = \\\\sum_{n=0}^{\\\\infty} \\\\frac{3 \\\\cdot (2n)!}{4^n (n!)^2 (2n+1)}'\n                    },\n                    {\n                        title: 'ライプニッツの公式',\n                        latex: '\\\\pi = \\\\frac{4}{1} - \\\\frac{4}{3} + \\\\frac{4}{5} - \\\\frac{4}{7} + \\\\frac{4}{9} - \\\\cdots = \\\\sum_{n=0}^{\\\\infty} \\\\frac{4(-1)^n}{2n+1}'\n                    },\n                    {\n                        title: 'ニラカンタの級数',\n                        latex: '\\\\pi = 3 + \\\\frac{4}{2 \\\\times 3 \\\\times 4} - \\\\frac{4}{4 \\\\times 5 \\\\times 6} + \\\\cdots = 3 + \\\\sum_{n=1}^{\\\\infty} \\\\frac{4(-1)^{n-1}}{2n(2n+1)(2n+2)}'\n                    },\n                    {\n                        title: 'BBP公式',\n                        latex: '\\\\pi = \\\\sum_{n=0}^{\\\\infty} \\\\frac{1}{16^n} \\\\left( \\\\frac{4}{8n+1} - \\\\frac{2}{8n+4} - \\\\frac{1}{8n+5} - \\\\frac{1}{8n+6} \\\\right)'\n                    },\n                    {\n                        title: 'ファビニャーの公式',\n                        latex: '\\\\pi = \\\\sum_{n=1}^{\\\\infty} \\\\frac{n \\\\cdot 2^n}{(2n)! / (n!)^2} = \\\\sum_{n=1}^{\\\\infty} \\\\frac{n \\\\cdot 2^n}{\\\\binom{2n}{n}}'\n                    }\n                ];\n\n                const selected = piFormulas[Math.floor(Math.random() * piFormulas.length)];\n                spawnPopupText(selected.latex, { isMath: true });\n            }\n\n            /**\n             * 入力文字列がネイピア数（「e」「2.71」「2,71」「2.71828...」「ネイピア数」など）かどうかを判定する関数\n             * @param {string} str - 小文字化・トリム済みの入力文字列\n             * @returns {boolean}\n             */\n            function isNapierInput(str) {\n                if (str === 'e' || str === 'ネイピア数' || str === '自然対数の底') {\n                    return true;\n                }\n                // カンマ区切り（\"2,71\"など）も小数点（\"2.71\"）として正規化\n                const normalized = str.replace(',', '.');\n                const eDigits = '2.71828182845904523536028747135266249775724709369995';\n                if (normalized.startsWith('2.71') \u0026\u0026 eDigits.startsWith(normalized)) {\n                    return true;\n                }\n                return false;\n            }\n\n            /**\n             * print(\"text\") または print('text') の形式から表示テキストを抽出する関数\n             * @param {string} rawStr - トリム済みの元の入力文字列（大文字小文字を保持）\n             * @returns {string|null} - 抽出されたテキスト（一致しない場合はnull）\n             */\n            function extractPrintContent(rawStr) {\n                const match = rawStr.match(/^print\\s*\\(\\s*([\"'])(.*)\\1\\s*\\)$/i);\n                return match ? match[2] : null;\n            }\n\n            /**\n             * メッセージエリアを更新する関数\n             * @param {number} step - 遷移先のステップ番号\n             */\n            function updateStepMessage(step) {\n                messageArea.classList.remove('animate-fade-in');\n                void messageArea.offsetWidth;\n                messageArea.classList.add('animate-fade-in');\n\n                switch (step) {\n                    case 1:\n                        messageArea.textContent = 'password is wrong.';\n                        break;\n                    case 2:\n                        messageArea.textContent = 'try again.';\n                        break;\n                    case 3:\n                        messageArea.textContent = 'try again later.';\n                        break;\n                    case 4:\n                        // 「here」のみ下線付きでクリック可能な要素として構築\n                        messageArea.innerHTML = 'Is there a problem?If so, please click \u003cspan id=\"reset-link\" class=\"underline cursor-pointer hover:text-red-400 transition-colors\"\u003ehere\u003c/span\u003e.';\n                        \n                        // 「here」クリック時のリセットイベント登録\n                        const resetLink = document.getElementById('reset-link');\n                        if (resetLink) {\n                            resetLink.addEventListener('click', (e) =\u003e {\n                                e.preventDefault();\n                                resetGame();\n                            });\n                        }\n                        break;\n                    default:\n                        messageArea.innerHTML = '';\n                        break;\n                }\n            }\n\n            /**\n             * ゲームクリア画面を表示する関数\n             */\n            function showGameClear() {\n                gameScreen.classList.add('hidden');\n                clearScreen.classList.remove('hidden');\n                clearScreen.classList.add('flex');\n            }\n\n            /**\n             * フォーム送信（Enterキーまたはボタン押下）時の判定処理\n             */\n            form.addEventListener('submit', (e) =\u003e {\n                e.preventDefault();\n\n                // 画面揺れ演出中は入力を受け付けない\n                if (isGlitching) return;\n\n                // 元の入力文字列（大文字・小文字を保持。print(\"...\") などの表示用）\n                const rawInput = input.value.trim();\n                // 小文字に統一した判定用文字列（大文字・小文字を区別しない）\n                const userInput = rawInput.toLowerCase();\n\n                // 入力欄をクリアし、フォーカスを維持\n                input.value = '';\n                input.focus();\n\n                // 裏技コマンド: \"function showGameClear()\"（セミコロンやスペースの揺れにも対応）\n                if (/^function\\s+showgameclear\\s*\\(\\s*\\)\\s*;?$/i.test(rawInput)) {\n                    isGlitching = true;\n                    justKiddingFlag = false;\n                    document.body.classList.remove('animate-screen-shake');\n                    void document.body.offsetWidth;\n                    document.body.classList.add('animate-screen-shake');\n\n                    setTimeout(() =\u003e {\n                        document.body.classList.remove('animate-screen-shake');\n                        isGlitching = false;\n                        showGameClear();\n                    }, 1000);\n                    return;\n                }\n\n                // 空文字の場合はカウントを増やし、5回達したら「so?」を飛び出させる\n                if (!userInput) {\n                    emptySubmitCount++;\n                    triggerShake();\n                    if (emptySubmitCount \u003e= 5) {\n                        emptySubmitCount = 0;\n                        spawnPopupText(\"so?\");\n                    }\n                    return;\n                }\n\n                // 何か文字が入力されたら空欄カウンターをリセット\n                emptySubmitCount = 0;\n\n                // ライトモード切り替えコマンドの判定\n                const lightKeywords = ['light', 'light mode', 'lightmode', 'ライトモード', '明るくして', '明るく', '白い', '白くして'];\n                if (lightKeywords.includes(userInput)) {\n                    justKiddingFlag = false;\n                    setTheme(true);\n                    return;\n                }\n\n                // ダークモード切り替えコマンドの判定\n                const darkKeywords = ['dark', 'dark mode', 'darkmode', 'ダークモード', '暗くして', '暗く', '黒い', '黒くして'];\n                if (darkKeywords.includes(userInput)) {\n                    justKiddingFlag = false;\n                    setTheme(false);\n                    return;\n                }\n\n                // print(\"text\") の形式が入力された場合、括弧内のテキストをそのまま飛び出させる\n                const printContent = extractPrintContent(rawInput);\n                if (printContent !== null) {\n                    justKiddingFlag = false;\n                    if (printContent.length \u003e 0) {\n                        spawnPopupText(printContent);\n                    }\n                    return;\n                }\n\n                // 絵文字が含まれている場合の判定\n                if (containsEmoji(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText(\"out of the question.\");\n                    return;\n                }\n\n                // メールアドレス（@gmail.com や ec.ed.jp など）が入力された場合の判定\n                if (isEmailInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText(\"Did you see the sentence above?\");\n                    return;\n                }\n\n                // 円周率（「3.14」「3.141592...」「pi」「π」など）が入力された場合の判定\n                if (isPiInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnRandomPiFormula();\n                    return;\n                }\n\n                // ネイピア数（「e」「2.71」「2,71」「2.71828...」など）が入力された場合の判定\n                if (isNapierInput(userInput)) {\n                    justKiddingFlag = false;\n                    spawnPopupText('e = \\\\sum_{k=0}^{\\\\infty} \\\\frac{1}{k!}', { isMath: true });\n                    return;\n                }\n\n                // 直前に「Are you kidding me?」が出ていた場合の返答判定（「jk」「yes」「no」）\n                if (justKiddingFlag) {\n                    justKiddingFlag = false; // 一度判定したらフラグをリセット\n                    if (['jk', 'yes', 'no'].includes(userInput)) {\n                        spawnPopupText(\"i see\");\n                        return;\n                    }\n                }\n\n                // ヘルプ系ワード（「助けて」「わからない」「help」）が含まれているかの判定\n                const helpKeywords = ['助けて', 'わからない', 'help'];\n                const hasHelpKeyword = helpKeywords.some(keyword =\u003e userInput.includes(keyword));\n\n                if (hasHelpKeyword) {\n                    // 進行状態やエラーメッセージは変えず、ポップアップのみ発生させる\n                    spawnPopupText(\"You're a ⑨\");\n                    return;\n                }\n\n                // 「知らない」系ワード（「idk」「i don't know」「知らない」など）の判定\n                const dunnoKeywords = ['idk', \"i don't know\", 'i dont know', '知らない', 'しらない', '知らん', 'しらん'];\n                const hasDunnoKeyword = dunnoKeywords.some(keyword =\u003e userInput.includes(keyword));\n\n                if (hasDunnoKeyword) {\n                    spawnPopupText(\"Think for yourself.\");\n                    return;\n                }\n\n                // 「日本語で話して」系ワード（「japanese」「日本語」「にほんご」など）の判定\n                const japaneseKeywords = ['japanese', '日本語', 'にほんご', 'ニホンゴ'];\n                const hasJapaneseKeyword = japaneseKeywords.some(keyword =\u003e userInput.includes(keyword));\n\n                if (hasJapaneseKeyword) {\n                    spawnPopupText(\"日本語は知らない\");\n                    return;\n                }\n\n                // 「game clear」や「clear」などの安易なクリアワード入力の判定\n                if (userInput === 'game clear' || userInput === 'gameclear' || userInput === 'clear') {\n                    spawnPopupText(\"It’s not that simple :)\");\n                    return;\n                }\n\n                // 心配・確認系の問いかけ（「Is there a problem?」「Are you OK?」「大丈夫？」など）の判定\n                const concernKeywords = [\n                    'is there a problem',\n                    'is there a problem?',\n                    'are you ok',\n                    'are you ok?',\n                    'are you okay',\n                    'are you okay?',\n                    'you ok',\n                    'you ok?',\n                    '大丈夫',\n                    'だいじょうぶ',\n                    '問題ある',\n                    '問題あります',\n                    '問題ない',\n                    '問題ありません',\n                    '平気'\n                ];\n                const hasConcernKeyword = concernKeywords.some(keyword =\u003e userInput.includes(keyword));\n                // ※ただし問題文丸ごとコピペ（\"is there a problem?if so, please click here\"）は下の「What are you doing?」判定を優先させる\n                if (hasConcernKeyword \u0026\u0026 !userInput.includes('click here')) {\n                    spawnPopupText(\"no problem\");\n                    return;\n                }\n\n                // 問題文やヒントメッセージがそのまま入力された場合の判定\n                const promptSentences = [\n                    'enter password',\n                    'enter password.',\n                    'password is wrong',\n                    'password is wrong.',\n                    'try again',\n                    'try again.',\n                    'try again later',\n                    'try again later.',\n                    'is there a problem?if so, please click here',\n                    'is there a problem?if so, please click here.',\n                    'is there a problem? if so, please click here',\n                    'is there a problem? if so, please click here.'\n                ];\n                if (promptSentences.includes(userInput)) {\n                    spawnPopupText(\"What are you doing?\");\n                    return;\n                }\n\n                // ふざけた入力（「あああ」「12345」「aaaaa」「1111111」など）の判定\n                if (isNonsenseInput(userInput)) {\n                    justKiddingFlag = true; // 直後判定用のフラグを立てる\n                    spawnPopupText(\"Are you kidding me?\");\n                    return;\n                }\n\n                // 各ステップごとの正解判定\n                if (currentStep === 0 \u0026\u0026 userInput === 'password') {\n                    currentStep = 1;\n                    updateStepMessage(1);\n                } else if (currentStep === 1 \u0026\u0026 userInput === 'wrong') {\n                    currentStep = 2;\n                    updateStepMessage(2);\n                } else if (currentStep === 2 \u0026\u0026 userInput === 'again') {\n                    currentStep = 3;\n                    updateStepMessage(3);\n                } else if (currentStep === 3 \u0026\u0026 userInput === 'again later') {\n                    currentStep = 4;\n                    updateStepMessage(4);\n                } else if (currentStep === 4 \u0026\u0026 userInput === 'no') {\n                    // 最終ステップで「no」が入力された場合のみクリア\n                    showGameClear();\n                } else {\n                    // 指定されたキーワード以外が入力された場合は進行せず、揺れアニメーションで不正解を示す\n                    // ※初期状態で間違えた場合は進行しないためクリア不可\n                    triggerShake();\n                }\n            });\n\n            // クリア画面の「Play Again」ボタン\n            replayBtn.addEventListener('click', resetGame);\n        });\n    \u003c/script\u003e\n\u003c/body\u003e\n\u003c/html\u003e";
   gradeMiniGameInitialized = true;
 }
 
-// ミニゲームは通信障害時だけ表示する隠し要素。
+// ミニゲームはオフライン、またはFirebaseへの通信障害が確認できた場合だけ表示する隠し要素。
 let firebaseConnectivityIssue = false;
+let firebaseProbeInProgress = false;
+
 function isFirebaseNetworkError(err) {
   const code = String(err?.code || "").toLowerCase();
-  return ["unavailable", "deadline-exceeded", "network-request-failed", "webchannel-connection",
-    "cancelled"].some((v) => code.includes(v)) ||
+  const message = String(err?.message || "").toLowerCase();
+  return ["unavailable", "deadline-exceeded", "network-request-failed",
+    "webchannel-connection", "fetch failed", "network error", "timeout",
+    "webchannel", "transport errored", "connection failed"]
+    .some((part) => code.includes(part) || message.includes(part)) ||
+    (err instanceof TypeError && /fetch|network/i.test(message)) ||
     (!navigator.onLine && !!err);
 }
+
+// permission-denied / unauthenticated はサーバーから応答が返った証拠なので、
+// Firebase全体の通信障害とは扱わない。
+function reportFirebaseError(err, source = "firestore") {
+  if (!navigator.onLine || isFirebaseNetworkError(err)) {
+    setFirebaseConnectivityIssue(false);
+    return;
+  }
+  const code = String(err?.code || "").toLowerCase();
+  if (code.includes("permission-denied") || code.includes("unauthenticated") ||
+      code.includes("invalid-argument") || code.includes("failed-precondition")) {
+    setFirebaseConnectivityIssue(true);
+    console.warn(`Firebaseは応答していますが、${source}でアクセス/設定エラーが発生しました:`, err);
+  }
+}
+
+async function probeFirebaseConnectivity() {
+  if (!navigator.onLine) {
+    setFirebaseConnectivityIssue(false);
+    return false;
+  }
+  if (!isFirebaseReady || !fbDb || firebaseProbeInProgress) {
+    if (!isFirebaseReady) setFirebaseConnectivityIssue(false);
+    return false;
+  }
+
+  firebaseProbeInProgress = true;
+  try {
+    // 未ログイン時も、公開掲示板を最大1件だけ読み取ってFirebase疎通を確認する。
+    if (currentUser) {
+      await getDoc(doc(fbDb, "users", currentUser.uid));
+    } else {
+      await getDocs(query(collection(fbDb, "board_posts"), limit(1)));
+    }
+    setFirebaseConnectivityIssue(true);
+    return true;
+  } catch (err) {
+    reportFirebaseError(err, "接続確認");
+    // permission-denied等でもFirestoreから応答が来ていればサービス自体には到達している。
+    if (!isFirebaseNetworkError(err) && navigator.onLine) setFirebaseConnectivityIssue(true);
+    return false;
+  } finally {
+    firebaseProbeInProgress = false;
+  }
+}
+
 function isMiniGameAvailable() {
   return !navigator.onLine || !isFirebaseReady || firebaseConnectivityIssue;
 }
@@ -7242,7 +7705,7 @@ async function loadBoardPosts() {
   feedEl.innerHTML = '<div class="empty">読み込み中...</div>';
   try {
     const snap = await getDocs(collection(fbDb, "board_posts"));
-    setFirebaseConnectivityIssue(true, false);
+    setFirebaseConnectivityIssue(true);
     const posts = [];
     snap.forEach((d) => {
       const data = d.data();
@@ -7457,10 +7920,8 @@ async function loadBoardPosts() {
     });
   } catch (err) {
     console.error("掲示板取得エラー:", err);
-    // 掲示板自体が利用できない場合は、原因が通信かFirebase設定/権限かを問わず
-    // ローカルゲームを代替表示する（権限エラーをサービス障害とは断定しない）。
-    setFirebaseConnectivityIssue(false);
-    feedEl.innerHTML = '<div class="empty">掲示板の読み込みに失敗しました。</div>';
+    reportFirebaseError(err, "掲示板取得");
+    feedEl.innerHTML = '<div class="empty">掲示板の読み込みに失敗しました。通信状態やアクセス権限を確認してください。</div>';
   }
 }
 
@@ -7596,6 +8057,7 @@ async function loadExamSchedulesAndRequests() {
       getDocs(collection(fbDb, "exam_schedule_requests")),
       getDocs(collection(fbDb, "schedule_average_reports"))
     ]);
+    setFirebaseConnectivityIssue(true);
 
     const scheds = [];
     schedSnap.forEach((d) => scheds.push({ id: d.id, ...d.data() }));
@@ -7623,6 +8085,7 @@ async function loadExamSchedulesAndRequests() {
     if (activeTabId !== null && activeSubtab === "overview") renderOverview();
   } catch (err) {
     console.error("カレンダー取得エラー:", err);
+    reportFirebaseError(err, "カレンダー取得");
     if (err.code === "permission-denied" && banner) {
       banner.innerHTML = `
         <div class="card" style="margin-bottom:14px;border-color:var(--bad);">
@@ -8240,6 +8703,7 @@ function renderAll() {
   renderSettings();
   renderEntryScheduleSelect();
   updateAccountUI();
+  applyCurrentViewState();
 }
 
 applyTheme(state.theme, false);
@@ -8249,6 +8713,12 @@ document.getElementById("year").value = new Date().getFullYear();
 document.getElementById("schedYearInput").value = new Date().getFullYear();
 renderAll();
 loadExamSchedulesAndRequests();
+probeFirebaseConnectivity();
+if (activeTabId === null && activePage === "share" && !isFirebaseReady) {
+  myGroups = [];
+  renderGroupChannels();
+  loadBoardPosts();
+}
 </script>
 </body>
 </html>
